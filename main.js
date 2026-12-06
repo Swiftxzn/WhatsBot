@@ -148,6 +148,8 @@ client.initialize();
 const state = {
   autoRepliesEnabled: true,
   autoViewEnabled: false,
+  autoCallReplyEnabled: false,
+  autoAudioReplyEnabled: false,
 };
 
 // ============================================
@@ -185,6 +187,8 @@ require("./commands/general")(client, {
   owner,
   reactAndReply,
   isCommand,
+  state,
+  config,
 });
 
 // ============================================
@@ -203,6 +207,19 @@ require("./commands/stickers")(client, {
 // JOGOS
 // ============================================
 require("./commands/games")(client, { prefix, reactAndReply, isCommand });
+
+// ============================================
+// IA (Inteligência Artificial)
+// ============================================
+require("./commands/ai")(client, {
+  prefix,
+  config,
+  isCommand,
+  isOwner,
+  reactAndReply,
+  saveConfig,
+  state,
+});
 
 // ============================================
 // MENU DO DONO (apenas owner)

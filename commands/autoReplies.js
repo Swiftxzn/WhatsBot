@@ -1,11 +1,11 @@
 /**
- * Auto-replies e auto-reações
- * Respostas automáticas para palavras-chave
+ * Auto-replies, auto-view, auto-call, auto-audio
+ * Respostas automáticas para textos, ligações e áudios
  */
 
 module.exports = (client, { state, prefix }) => {
   // ============================================
-  // CONFIGURAÇÃO DAS AUTO-RESPPOSTAS
+  // CONFIGURAÇÃO DAS AUTO-RESPPOSTAS (textos)
   // ============================================
   const autoReplies = {
     oi: { reaction: "👋", reply: "Olá! Como posso ajudar?" },
@@ -27,8 +27,14 @@ module.exports = (client, { state, prefix }) => {
     },
   };
 
+  // Respostas para ligações
+  const callReply = "📞 Não posso atender ligações no momento. Por favor, me envie uma mensagem que respondo assim que possível!";
+
+  // Respostas para áudios
+  const audioReply = "🎵 Recebi seu áudio! No momento não consigo ouvir, mas pode me enviar por texto que respondo rapidinho.";
+
   // ============================================
-  // HANDLER DE MENSAGENS
+  // HANDLER DE MENSAGENS (textos, áudios, etc)
   // ============================================
   client.on("message", async (msg) => {
     // Auto-view (marcar como lido)
@@ -40,33 +46,65 @@ module.exports = (client, { state, prefix }) => {
       } catch (e) {}
     }
 
-    // Auto-replies
-    if (msg.fromMe || !state.autoRepliesEnabled) return;
+    // Auto-replies para textos
+    if (msg.fromMe || !state.autoRepliesEnabled) {
+      // Ainda verifica áudio e call mesmo se autoReplies desligado
+    } else {
+      const text = msg.body.toLowerCase().trim();
 
-    const text = msg.body.toLowerCase().trim();
+      // Helper para reagir sem quebrar
+      const safeReact = async (emoji) => {
+        try {
+          await msg.react(emoji);
+        } catch (e) {
+          // Ignora erro de reação (emoji inválido, etc)
+        }
+      };
 
-    // Match exato
-    if (autoReplies[text]) {
-      try {
-        await msg.react(autoReplies[text].reaction);
+      // Match exato
+      if (autoReplies[text]) {
+        await safeReact(autoReplies[text].reaction);
         if (autoReplies[text].reply) await msg.reply(autoReplies[text].reply);
-      } catch (e) {
-        console.error("Erro auto-reply:", e);
+        return;
       }
-      return;
+
+      // Match parcial (palavras > 2 chars)
+      for (const [keyword, data] of Object.entries(autoReplies)) {
+        if (text.includes(keyword) && keyword.length > 2) {
+          await safeReact(data.reaction);
+          if (data.reply) await msg.reply(data.reply);
+          break;
+        }
+      }
     }
 
-    // Match parcial (palavras > 2 chars)
-    for (const [keyword, data] of Object.entries(autoReplies)) {
-      if (text.includes(keyword) && keyword.length > 2) {
-        try {
-          await msg.react(data.reaction);
-          if (data.reply) await msg.reply(data.reply);
-        } catch (e) {
-          console.error("Erro auto-reply:", e);
-        }
-        break;
+    // Auto-reply para ÁUDIO / VOICE MESSAGE
+    if (state.autoAudioReplyEnabled && !msg.fromMe && (msg.type === "audio" || msg.type === "ptt")) {
+      try {
+        await msg.react("🎵").catch(() => {});
+        await msg.reply(audioReply);
+      } catch (e) {
+        console.error("Erro auto-audio:", e);
       }
+    }
+  });
+
+  // ============================================
+  // HANDLER DE LIGAÇÕES (chamadas)
+  // ============================================
+  client.on("call", async (call) => {
+    if (!state.autoCallReplyEnabled) return;
+
+    try {
+      // Rejeita a ligação
+      await call.reject();
+
+      // Envia mensagem para quem ligou
+      const chat = await call.getChat();
+      await chat.sendMessage(callReply);
+      console.log("[AutoCall] Ligação rejeitada e resposta enviada para:", call.from);
+    } catch (e) {
+      console.error("Erro auto-call:", e);
     }
   });
 };

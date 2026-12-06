@@ -23,8 +23,10 @@ _${bot.name}_
 ✏️ *${p}nome <novo>* — Alterar o nome do bot
 🖼️ *${p}foto* — Atualizar a foto do perfil
 👤 *${p}setdono <número>* — Alterar o número do proprietário
-💬 *${p}autoreply on/off* — Ativar ou desativar respostas automáticas
-👁️ *${p}autoview on/off* — Ativar ou desativar a confirmação de leitura
+💬 *${p}autoreply on/off* — Respostas a textos
+👁️ *${p}autoview on/off* — Confirmação de leitura
+📞 *${p}autocall on/off* — Responder ligações
+🎵 *${p}autoaudio on/off* — Responder áudios
 
 🔄 *SISTEMA*
 📊 *${p}status* — Consultar o status do bot
@@ -32,8 +34,10 @@ _${bot.name}_
 🧹 *${p}limparlocks* — Limpar os locks do Puppeteer
 
 *RECURSOS*
-💬 Respostas automáticas: ${state.autoRepliesEnabled ? "✅ Ativadas" : "⏸️ Desativadas"}
-👁️ Confirmação de leitura: ${state.autoViewEnabled ? "✅ Ativada" : "⏸️ Desativada"}`;
+💬 Auto-Reply: ${state.autoRepliesEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+👁️ Auto-View: ${state.autoViewEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+📞 Auto-Call: ${state.autoCallReplyEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+🎵 Auto-Audio: ${state.autoAudioReplyEnabled ? "✅ Ativado" : "⏸️ Desativado"}`;
 
   // /menu (apenas dono - mostra menu admin)
   client.on("message", async (msg) => {
@@ -60,8 +64,10 @@ ${owner.lid ? `🔗 *LID:* ${owner.lid}` : ""}
 ✏️ *${prefix}nome <novo>* — Alterar nome do bot
 🖼️ *${prefix}foto* — Mudar foto do perfil (envie img)
 👤 *${prefix}setdono <num>* — Mudar número do dono
-💬 *${prefix}autoreply on/off* — Liga/desliga auto-reply
-👁️ *${prefix}autoview on/off* — Liga/desliga auto-view
+💬 *${prefix}autoreply on/off* — Respostas a textos
+👁️ *${prefix}autoview on/off* — Confirmação de leitura
+📞 *${prefix}autocall on/off* — Responder ligações
+🎵 *${prefix}autoaudio on/off* — Responder áudios
 
 🔄 *SISTEMA*
 📊 *${prefix}status* — Status do bot (uptime, memória)
@@ -160,6 +166,36 @@ ${owner.lid ? `🔗 *LID:* ${owner.lid}` : ""}
     );
   });
 
+  // /autocall
+  client.on("message", async (msg) => {
+    if (!isCommand(msg, "autocall") || !isOwner(msg)) return;
+    const args = msg.body.split(" ").slice(1);
+    if (!args[0] || !["on", "off"].includes(args[0].toLowerCase())) {
+      return reactAndReply(msg, "❌", `Use: ${prefix}autocall on/off`);
+    }
+    state.autoCallReplyEnabled = args[0].toLowerCase() === "on";
+    return reactAndReply(
+      msg,
+      state.autoCallReplyEnabled ? "📞" : "📵",
+      `Auto-Call Reply ${state.autoCallReplyEnabled ? "ativado" : "desativado"}`
+    );
+  });
+
+  // /autoaudio
+  client.on("message", async (msg) => {
+    if (!isCommand(msg, "autoaudio") || !isOwner(msg)) return;
+    const args = msg.body.split(" ").slice(1);
+    if (!args[0] || !["on", "off"].includes(args[0].toLowerCase())) {
+      return reactAndReply(msg, "❌", `Use: ${prefix}autoaudio on/off`);
+    }
+    state.autoAudioReplyEnabled = args[0].toLowerCase() === "on";
+    return reactAndReply(
+      msg,
+      state.autoAudioReplyEnabled ? "🎵" : "🔇",
+      `Auto-Audio Reply ${state.autoAudioReplyEnabled ? "ativado" : "desativado"}`
+    );
+  });
+
   // /status
   client.on("message", async (msg) => {
     if (!isCommand(msg, "status") || !isOwner(msg)) return;
@@ -180,8 +216,10 @@ ${owner.lid ? `🔗 *LID:* ${owner.lid}` : ""}
 📦 Node.js: ${process.version}
 🌐 Sistema: ${process.platform}
 
-💬 Respostas automáticas: ${state.autoRepliesEnabled ? "✅ Ativadas" : "⏸️ Desativadas"}
-👁️ Confirmação de leitura: ${state.autoViewEnabled ? "✅ Ativada" : "⏸️ Desativada"}`;
+💬 Auto-Reply: ${state.autoRepliesEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+👁️ Auto-View: ${state.autoViewEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+📞 Auto-Call: ${state.autoCallReplyEnabled ? "✅ Ativado" : "⏸️ Desativado"}
+🎵 Auto-Audio: ${state.autoAudioReplyEnabled ? "✅ Ativado" : "⏸️ Desativado"}`;
     return reactAndReply(msg, "📊", status);
   });
 
