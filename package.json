@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  },
+  "name": "teste",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "node .",
+    "dev": "nodemon --watch main.js --watch config.json --signal SIGTERM --delay 5 . -- --dev",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "swiftxzn",
+  "license": "ISC",
+  "keywords": []
+}
