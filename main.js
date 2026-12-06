@@ -12,7 +12,9 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 
-const config = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
+const config = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "config.json"), "utf8"),
+);
 const { bot, owner, prefix } = config;
 
 // ============================================
@@ -24,22 +26,30 @@ function saveConfig() {
   fs.writeFileSync(
     path.join(__dirname, "config.json"),
     JSON.stringify({ bot, owner, prefix }, null, 2),
-    "utf8"
+    "utf8",
   );
 }
 
-/** Verifica se mensagem é um comando */
-const isCommand = (msg, command) =>
-  msg.body === `${prefix}${command}` || msg.caption === `${prefix}${command}`;
+/** Verifica se mensagem é um comando (suporta argumentos) */
+const isCommand = (msg, command) => {
+  const text = msg.body || msg.caption || "";
+  return text === `${prefix}${command}` || text.startsWith(`${prefix}${command} `);
+};
 
 /** Verifica se é o dono (suporta @c.us e @lid) */
 const isOwner = (msg) => {
-  const clean = (str) => (str || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
+  const clean = (str) =>
+    (str || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
   const from = clean(msg.from);
   const author = clean(msg.author);
   const ownerNum = clean(owner.number);
   const ownerLid = clean(owner.lid);
-  return from === ownerNum || author === ownerNum || from === ownerLid || author === ownerLid;
+  return (
+    from === ownerNum ||
+    author === ownerNum ||
+    from === ownerLid ||
+    author === ownerLid
+  );
 };
 
 /** Pega mídia da mensagem ou da respondida (quoted) */
@@ -67,9 +77,11 @@ function cleanupLocks() {
   const sessionPath = path.join(__dirname, "session");
   if (fs.existsSync(sessionPath)) {
     fs.readdirSync(sessionPath).forEach((item) => {
-      if (["lock", "SingletonLock", "SingletonCookie", "SingletonSocket"].some(
-        (x) => item.startsWith(x) || item === x
-      )) {
+      if (
+        ["lock", "SingletonLock", "SingletonCookie", "SingletonSocket"].some(
+          (x) => item.startsWith(x) || item === x,
+        )
+      ) {
         try {
           fs.unlinkSync(path.join(sessionPath, item));
         } catch (e) {}
@@ -81,7 +93,9 @@ function cleanupLocks() {
 /** Mata processos Chrome órfãos */
 function killChromeProcesses() {
   try {
-    execSync('taskkill /F /IM chrome.exe /IM chromium.exe 2>nul', { stdio: "ignore" });
+    execSync("taskkill /F /IM chrome.exe /IM chromium.exe 2>nul", {
+      stdio: "ignore",
+    });
   } catch (e) {}
 }
 
@@ -130,79 +144,34 @@ client.on("message_create", (message) => console.log(message.body));
 
 client.initialize();
 
-// ============================================
-// AUTO-REPLIES (respostas automáticas)
-// ============================================
-
-const autoReplies = {
-  oi: { reaction: "👋", reply: "ooii" },
-  olá: { reaction: "👋", reply: "Olá! Tudo bem?" },
-  tchau: { reaction: "👋", reply: "Tchau! Até mais!" },
-  obrigado: { reaction: "😊", reply: "De nada!" },
-  obg: { reaction: "😊", reply: "De nada!" },
-  vlw: { reaction: "👍", reply: "Valeu!" },
+// Estado compartilhado (objeto = passagem por referência)
+const state = {
+  autoRepliesEnabled: true,
+  autoViewEnabled: false,
 };
 
-let autoRepliesEnabled = true;
-let autoViewEnabled = false;
-
-client.on("message", async (msg) => {
-  // Auto-view (marcar como lido)
-  if (autoViewEnabled && !msg.fromMe) {
-    try {
-      await msg.ack();
-      const chat = await msg.getChat();
-      await chat.sendSeen();
-    } catch (e) {}
-  }
-
-  // Auto-replies
-  if (msg.fromMe || !autoRepliesEnabled) return;
-
-  const text = msg.body.toLowerCase().trim();
-
-  // Match exato
-  if (autoReplies[text]) {
-    try {
-      await msg.react(autoReplies[text].reaction);
-      if (autoReplies[text].reply) await msg.reply(autoReplies[text].reply);
-    } catch (e) {
-      console.error("Erro auto-reply:", e);
-    }
-    return;
-  }
-
-  // Match parcial (palavras > 2 chars)
-  for (const [keyword, data] of Object.entries(autoReplies)) {
-    if (text.includes(keyword) && keyword.length > 2) {
-      try {
-        await msg.react(data.reaction);
-        if (data.reply) await msg.reply(data.reply);
-      } catch (e) {
-        console.error("Erro auto-reply:", e);
-      }
-      break;
-    }
-  }
-});
+// ============================================
+// AUTO-REPLIES & AUTO-VIEW (módulo separado)
+// ============================================
+require("./commands/autoReplies")(client, { state, prefix });
 
 // ============================================
 // DEBUG - Descobrir seu ID
 // ============================================
 client.on("message", async (msg) => {
   if (isCommand(msg, "meuoid")) {
-    const info = `🔍 *DEBUG - SEU ID*
+    const info = `🔍 *DIAGNÓSTICO DE IDENTIFICAÇÃO*
 
-msg.from: \`${msg.from}\`
-msg.author: \`${msg.author || "undefined"}\`
-msg.to: \`${msg.to}\`
-msg.fromMe: ${msg.fromMe}
+Origem da mensagem: \`${msg.from}\`
+Autor: \`${msg.author || "não informado"}\`
+Destino: \`${msg.to}\`
+Enviada pelo bot: ${msg.fromMe}
 
-Config owner: \`${owner.number}\`
-Owner LID: \`${owner.lid || "não definido"}\`
-Normalizado from: \`${(msg.from || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
-Normalizado author: \`${(msg.author || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
-isOwner: ${isOwner(msg)}`;
+Proprietário configurado: \`${owner.number}\`
+Identificador alternativo: \`${owner.lid || "não definido"}\`
+Número normalizado da origem: \`${(msg.from || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
+Número normalizado do autor: \`${(msg.author || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
+Permissão de proprietário: ${isOwner(msg)}`;
     return reactAndReply(msg, "🔍", info);
   }
 });
@@ -210,12 +179,25 @@ isOwner: ${isOwner(msg)}`;
 // ============================================
 // COMANDOS GERAIS
 // ============================================
-require("./commands/general")(client, { prefix, bot, owner, reactAndReply, isCommand });
+require("./commands/general")(client, {
+  prefix,
+  bot,
+  owner,
+  reactAndReply,
+  isCommand,
+});
 
 // ============================================
 // STICKERS
 // ============================================
-require("./commands/stickers")(client, { prefix, bot, owner, reactAndReply, isCommand, getMediaFromMsg });
+require("./commands/stickers")(client, {
+  prefix,
+  bot,
+  owner,
+  reactAndReply,
+  isCommand,
+  getMediaFromMsg,
+});
 
 // ============================================
 // JOGOS
@@ -235,6 +217,5 @@ require("./commands/owner")(client, {
   saveConfig,
   getMediaFromMsg,
   cleanupLocks,
-  autoRepliesEnabled,
-  autoViewEnabled,
+  state,
 });

@@ -12,76 +12,106 @@ module.exports = (client, {
   saveConfig,
   getMediaFromMsg,
   cleanupLocks,
-  autoRepliesEnabled,
-  autoViewEnabled,
+  state,
 }) => {
   // Helper para gerar menu do dono
-  const ownerMenu = (p) => `┏━━━━━━━━━━━━━━━━━━━━━━━┓
-┃  👑 *MENU DO DONO*       ┃
-┃  ${bot.name.padEnd(20)} ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
+  const ownerMenu = (p) => `👑 *CENTRAL DO PROPRIETÁRIO*
+_${bot.name}_
 
-┏━━━ ⚙️ *CONFIGURAÇÕES* ━━━┓
-┃ ${p}prefix <novo>      • Muda prefixo (max 3)
-┃ ${p}nome <novo>        • Muda nome do bot
-┃ ${p}foto               • Muda foto perfil (img)
-┃ ${p}setdono <num>      • Muda número do dono
-┃ ${p}autoreply on/off   • Liga/desliga auto-reply
-┃ ${p}autoview on/off    • Marca msgs como lidas
-┗━━━━━━━━━━━━━━━━━━━━━━━┛
+⚙️ *CONFIGURAÇÕES*
+⌨️ *${p}prefix <novo>* — Alterar o prefixo (até 3 caracteres)
+✏️ *${p}nome <novo>* — Alterar o nome do bot
+🖼️ *${p}foto* — Atualizar a foto do perfil
+👤 *${p}setdono <número>* — Alterar o número do proprietário
+💬 *${p}autoreply on/off* — Ativar ou desativar respostas automáticas
+👁️ *${p}autoview on/off* — Ativar ou desativar a confirmação de leitura
 
-┏━━━ 🔄 *SISTEMA* ━━━━━━┓
-┃ ${p}status            • Status do bot
-┃ ${p}reiniciar         • Reinicia o bot
-┃ ${p}limparlocks       • Limpa locks puppeteer
-┗━━━━━━━━━━━━━━━━━━━━━┛
+🔄 *SISTEMA*
+📊 *${p}status* — Consultar o status do bot
+♻️ *${p}reiniciar* — Reiniciar o bot
+🧹 *${p}limparlocks* — Limpar os locks do Puppeteer
 
-📊 *Auto-Reply:* ${autoRepliesEnabled ? "✅ Ativado" : "❌ Desativado"}
-👁️ *Auto-View:* ${autoViewEnabled ? "✅ Ativado" : "❌ Desativado"}`;
+*RECURSOS*
+💬 Respostas automáticas: ${state.autoRepliesEnabled ? "✅ Ativadas" : "⏸️ Desativadas"}
+👁️ Confirmação de leitura: ${state.autoViewEnabled ? "✅ Ativada" : "⏸️ Desativada"}`;
 
-  // /menu
+  // /menu (apenas dono - mostra menu admin)
   client.on("message", async (msg) => {
     if (!isCommand(msg, "menu") || !isOwner(msg)) return;
     return reactAndReply(msg, "👑", ownerMenu(prefix));
+  });
+
+  // /dono (público - mostra info do dono + comandos admin)
+  client.on("message", async (msg) => {
+    if (!isCommand(msg, "dono")) return;
+
+    const donoInfo = `👑 *PROPRIETÁRIO DO BOT*
+
+👤 *Nome:* ${owner.name}
+📱 *Número:* ${owner.number.replace("@c.us", "")}
+${owner.lid ? `🔗 *LID:* ${owner.lid}` : ""}
+
+---
+
+⚙️ *COMANDOS DE ADMINISTRAÇÃO*
+*Apenas o dono pode usar:*
+
+⌨️ *${prefix}prefix <novo>* — Alterar prefixo (máx 3)
+✏️ *${prefix}nome <novo>* — Alterar nome do bot
+🖼️ *${prefix}foto* — Mudar foto do perfil (envie img)
+👤 *${prefix}setdono <num>* — Mudar número do dono
+💬 *${prefix}autoreply on/off* — Liga/desliga auto-reply
+👁️ *${prefix}autoview on/off* — Liga/desliga auto-view
+
+🔄 *SISTEMA*
+📊 *${prefix}status* — Status do bot (uptime, memória)
+♻️ *${prefix}reiniciar* — Reinicia o bot
+🧹 *${prefix}limparlocks* — Limpa locks do Puppeteer
+
+---
+
+*Bot:* ${bot.name} | *Prefixo:* ${prefix}`;
+
+    return reactAndReply(msg, "👑", donoInfo);
   });
 
   // /prefix
   client.on("message", async (msg) => {
     if (!isCommand(msg, "prefix") || !isOwner(msg)) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Use: ${prefix}prefix <novo>\nEx: ${prefix}prefix !`);
-    if (args[0].length > 3) return reactAndReply(msg, "❌", "Prefixo máx 3 caracteres");
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe o novo prefixo.\nExemplo: ${prefix}prefix !`);
+    if (args[0].length > 3) return reactAndReply(msg, "❌", "O prefixo deve ter no máximo 3 caracteres.");
     const old = prefix;
     config.prefix = args[0];
     saveConfig();
-    return reactAndReply(msg, "✅", `Prefixo: "${old}" → "${args[0]}"`);
+    return reactAndReply(msg, "✅", `Prefixo atualizado: *${old}* → *${args[0]}*`);
   });
 
   // /nome
   client.on("message", async (msg) => {
     if (!isCommand(msg, "nome") || !isOwner(msg)) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args.length) return reactAndReply(msg, "❌", `Use: ${prefix}nome <novo_nome>`);
+    if (!args.length) return reactAndReply(msg, "❌", `Informe o novo nome.\nExemplo: ${prefix}nome Meu Bot`);
     const newName = args.join(" ");
     const old = bot.name;
     bot.name = newName;
     config.bot.name = newName;
     saveConfig();
-    return reactAndReply(msg, "✅", `Nome: "${old}" → "${newName}"`);
+    return reactAndReply(msg, "✅", `Nome atualizado: *${old}* → *${newName}*`);
   });
 
   // /foto
   client.on("message", async (msg) => {
     if (!isCommand(msg, "foto") || !isOwner(msg)) return;
     const targetMsg = await getMediaFromMsg(msg);
-    if (!targetMsg) return reactAndReply(msg, "❌", `Envie/responda foto com ${prefix}foto`);
+    if (!targetMsg) return reactAndReply(msg, "❌", `Envie uma imagem ou responda a uma imagem com *${prefix}foto*.`);
     try {
       const media = await targetMsg.downloadMedia();
       await client.setProfilePicture(media);
-      return reactAndReply(msg, "✅", "Foto de perfil atualizada!");
+      return reactAndReply(msg, "✅", "A foto do perfil foi atualizada com sucesso.");
     } catch (e) {
       console.error("Erro foto:", e);
-      return reactAndReply(msg, "❌", "Erro ao atualizar foto");
+      return reactAndReply(msg, "❌", "Não foi possível atualizar a foto do perfil. Tente novamente.");
     }
   });
 
@@ -89,7 +119,7 @@ module.exports = (client, {
   client.on("message", async (msg) => {
     if (!isCommand(msg, "setdono") || !isOwner(msg)) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Use: ${prefix}setdono <numero>\nEx: ${prefix}setdono 5511999999999`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe o número com código do país e DDD.\nExemplo: ${prefix}setdono 5511999999999`);
     let num = args[0].replace(/\D/g, "");
     if (!num.startsWith("55")) num = "55" + num;
     num += "@c.us";
@@ -97,7 +127,7 @@ module.exports = (client, {
     owner.number = num;
     config.owner.number = num;
     saveConfig();
-    return reactAndReply(msg, "✅", `Dono: ${old} → ${num}`);
+    return reactAndReply(msg, "✅", `Número do proprietário atualizado: ${old} → ${num}`);
   });
 
   // /autoreply
@@ -107,11 +137,11 @@ module.exports = (client, {
     if (!args[0] || !["on", "off"].includes(args[0].toLowerCase())) {
       return reactAndReply(msg, "❌", `Use: ${prefix}autoreply on/off`);
     }
-    autoRepliesEnabled = args[0].toLowerCase() === "on";
+    state.autoRepliesEnabled = args[0].toLowerCase() === "on";
     return reactAndReply(
       msg,
-      autoRepliesEnabled ? "✅" : "⏹️",
-      `Auto-reply ${autoRepliesEnabled ? "ativado" : "desativado"}`
+      state.autoRepliesEnabled ? "✅" : "⏹️",
+      `Auto-reply ${state.autoRepliesEnabled ? "ativado" : "desativado"}`
     );
   });
 
@@ -122,11 +152,11 @@ module.exports = (client, {
     if (!args[0] || !["on", "off"].includes(args[0].toLowerCase())) {
       return reactAndReply(msg, "❌", `Use: ${prefix}autoview on/off`);
     }
-    autoViewEnabled = args[0].toLowerCase() === "on";
+    state.autoViewEnabled = args[0].toLowerCase() === "on";
     return reactAndReply(
       msg,
-      autoViewEnabled ? "👁️" : "🙈",
-      `Auto-view (marcar como lido) ${autoViewEnabled ? "ativado" : "desativado"}`
+      state.autoViewEnabled ? "👁️" : "🙈",
+      `Auto-view (marcar como lido) ${state.autoViewEnabled ? "ativado" : "desativado"}`
     );
   });
 
@@ -138,25 +168,27 @@ module.exports = (client, {
       m = Math.floor((up % 3600) / 60),
       s = Math.floor(up % 60);
     const mem = process.memoryUsage();
-    const status = `┏━━━━━━━━━━━━━━━━━━┓
-┃  📊 *STATUS*          ┃
-┗━━━━━━━━━━━━━━━━━━┛
+    const uptimeStr = `${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
+    const memStr = `${(mem.heapUsed / 1024 / 1024).toFixed(2)} / ${(mem.heapTotal / 1024 / 1024).toFixed(2)} MB`;
+    const status = `📊 *STATUS DO BOT*
 
-🤖 *Nome:* ${bot.name}
-🔑 *Prefixo:* ${prefix}
-👤 *Dono:* ${owner.name}
-⏱️ *Uptime:* ${h}h ${m}m ${s}s
-💾 *Memória:* ${(mem.heapUsed / 1024 / 1024).toFixed(2)} / ${(mem.heapTotal / 1024 / 1024).toFixed(2)} MB
-📦 *Node:* ${process.version}
-🌐 *OS:* ${process.platform}
-🔄 *Auto-Reply:* ${autoRepliesEnabled ? "On" : "Off"}`;
+🤖 Nome: ${bot.name}
+⌨️ Prefixo: ${prefix}
+👤 Proprietário: ${owner.name}
+⏱️ Tempo ativo: ${uptimeStr}
+💾 Memória utilizada: ${memStr}
+📦 Node.js: ${process.version}
+🌐 Sistema: ${process.platform}
+
+💬 Respostas automáticas: ${state.autoRepliesEnabled ? "✅ Ativadas" : "⏸️ Desativadas"}
+👁️ Confirmação de leitura: ${state.autoViewEnabled ? "✅ Ativada" : "⏸️ Desativada"}`;
     return reactAndReply(msg, "📊", status);
   });
 
   // /reiniciar
   client.on("message", async (msg) => {
     if (!isCommand(msg, "reiniciar") || !isOwner(msg)) return;
-    await reactAndReply(msg, "🔄", "Reiniciando...");
+    await reactAndReply(msg, "🔄", "Reiniciando o bot. Aguarde um instante...");
     setTimeout(() => process.exit(0), 1000);
   });
 
@@ -164,7 +196,7 @@ module.exports = (client, {
   client.on("message", async (msg) => {
     if (!isCommand(msg, "limparlocks") || !isOwner(msg)) return;
     cleanupLocks();
-    return reactAndReply(msg, "🧹", "Locks limpos!");
+    return reactAndReply(msg, "🧹", "Locks do Puppeteer removidos com sucesso.");
   });
 };
 

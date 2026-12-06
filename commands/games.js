@@ -4,9 +4,15 @@
 
 module.exports = (client, { prefix, reactAndReply, isCommand }) => {
   const games = {
-    dado: () => `🎲 *Dado*\n\nVocê tirou: ${Math.floor(Math.random() * 6) + 1}`,
-    moeda: () => `🪙 *Cara ou Coroa*\n\nDeu: ${Math.random() < 0.5 ? "Cara" : "Coroa"}`,
-    numero: () => `🔢 *Número Aleatório*\n\nSeu número: ${Math.floor(Math.random() * 100) + 1}`,
+    dado: () => `🎲 *Resultado do dado*
+
+Você tirou: *${Math.floor(Math.random() * 6) + 1}*`,
+    moeda: () => `🪙 *Cara ou coroa*
+
+Resultado: *${Math.random() < 0.5 ? "Cara" : "Coroa"}*`,
+    numero: () => `🔢 *Número sorteado*
+
+Resultado: *${Math.floor(Math.random() * 100) + 1}*`,
     pergunta: () => {
       const respostas = [
         "Sim ✅",
@@ -16,36 +22,43 @@ module.exports = (client, { prefix, reactAndReply, isCommand }) => {
         "Nem pense nisso 🙅",
         "Pergunte depois ⏳",
       ];
-      return `🎱 *8 Ball*\n\n${respostas[Math.floor(Math.random() * respostas.length)]}`;
+      return `🎱 *Resposta da sorte*
+
+${respostas[Math.floor(Math.random() * respostas.length)]}`;
     },
     rps: (escolha) => {
       const opcoes = ["pedra", "papel", "tesoura"];
       const botEscolha = opcoes[Math.floor(Math.random() * 3)];
       const idx = opcoes.indexOf(escolha.toLowerCase());
-      if (idx === -1) return "❌ Use: pedra, papel ou tesoura";
+      if (idx === -1) return `❌ Escolha uma opção válida: pedra, papel ou tesoura.\nExemplo: *${prefix}rps pedra*`;
       const resultado =
         idx === opcoes.indexOf(botEscolha)
           ? "Empate! 🤝"
           : idx === (opcoes.indexOf(botEscolha) + 1) % 3
           ? "Você ganhou! 🎉"
           : "Eu ganhei! 😎";
-      return `✂️ *Pedra, Papel, Tesoura*\n\nVocê: ${escolha}\nBot: ${botEscolha}\n\n${resultado}`;
+      return `✂️ *Pedra, papel e tesoura*
+
+Sua escolha: *${escolha}*
+Minha escolha: *${botEscolha}*
+
+*${resultado}*`;
     },
   };
 
   // /jogos ou /jogo - menu
   client.on("message", async (msg) => {
     if (isCommand(msg, "jogos") || isCommand(msg, "jogo")) {
-      const menu = `┏━━━━━━━━━━━━━━━━━━┓
-┃  🎮 *JOGOS*        ┃
-┗━━━━━━━━━━━━━━━━━━┛
+      const menu = `🎮 *JOGOS RÁPIDOS*
+_Escolha uma opção e envie o comando correspondente._
 
-${prefix}dado      • Joga um dado (1-6)
-${prefix}moeda     • Cara ou coroa
-${prefix}numero    • Número aleatório (1-100)
-${prefix}pergunta  • 8 Ball (sim/não/talvez)
-${prefix}rps <escolha> • Pedra/Papel/Tesoura
-                   Ex: ${prefix}rps pedra`;
+🎲 *${prefix}dado* — Lançar um dado de 1 a 6
+🪙 *${prefix}moeda* — Sortear cara ou coroa
+🔢 *${prefix}numero* — Sortear um número de 1 a 100
+🎱 *${prefix}pergunta* — Receber uma resposta da sorte
+✂️ *${prefix}rps <opção>* — Pedra, papel ou tesoura
+
+_Exemplo: ${prefix}rps pedra_`;
       return reactAndReply(msg, "🎮", menu);
     }
 

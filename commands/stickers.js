@@ -8,7 +8,7 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
     if (!isCommand(msg, "s")) return;
 
     const targetMsg = await getMediaFromMsg(msg);
-    if (!targetMsg) return reactAndReply(msg, "❌", "Envie/responda uma imagem ou vídeo com /s");
+    if (!targetMsg) return reactAndReply(msg, "❌", "Para criar um sticker, envie ou responda a uma imagem ou vídeo com */s*.");
 
     try {
       const media = await targetMsg.downloadMedia();
@@ -20,7 +20,7 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
       await msg.react("✅");
     } catch (e) {
       console.error("Erro sticker:", e);
-      await reactAndReply(msg, "❌", "Erro ao criar sticker");
+      await reactAndReply(msg, "❌", "Não foi possível criar o sticker. Tente novamente.");
     }
   });
 
@@ -29,12 +29,12 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
     if (!isCommand(msg, "saudio")) return;
 
     const targetMsg = await getMediaFromMsg(msg);
-    if (!targetMsg) return reactAndReply(msg, "❌", "Envie/responda um vídeo com /saudio");
+    if (!targetMsg) return reactAndReply(msg, "❌", "Para criar um sticker com áudio, envie ou responda a um vídeo com */saudio*.");
 
     try {
       const media = await targetMsg.downloadMedia();
       if (!media.mimetype.startsWith("video/")) {
-        return reactAndReply(msg, "❌", "Apenas vídeos funcionam com áudio");
+        return reactAndReply(msg, "❌", "Este comando aceita apenas vídeos para preservar o áudio.");
       }
 
       await client.sendMessage(msg.from, media, {
@@ -49,10 +49,10 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
         await reactAndReply(
           msg,
           "⚠️",
-          "FFmpeg não instalado!\n\nInstale: `winget install ffmpeg`\nOu: `choco install ffmpeg`\nDepois reinicie o terminal."
+          "O FFmpeg não foi encontrado ou está indisponível.\n\nPara instalar, execute no terminal:\n• winget install ffmpeg\nou\n• choco install ffmpeg\n\nDepois, reinicie o bot."
         );
       } else {
-        await reactAndReply(msg, "❌", "Erro ao criar sticker com áudio");
+        await reactAndReply(msg, "❌", "Não foi possível criar o sticker com áudio. Tente novamente.");
       }
     }
   });
