@@ -20,7 +20,7 @@ Bot para WhatsApp feito com **whatsapp-web.js** — organizado, modular e fácil
 
 ```bash
 # Clone o repositório
-git clone <seu-repo>
+git clone https://github.com/Swiftxzn/WhatsBot.git
 cd MeuBot
 
 # Instale dependências
