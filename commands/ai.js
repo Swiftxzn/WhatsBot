@@ -15,13 +15,30 @@ try {
 
 module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndReply, saveConfig }) => {
   // ============================================
+  // DEFAULTS DE IA (evita undefined)
+  // ============================================
+  if (!config.ai) {
+    config.ai = {
+      enabled: false,
+      provider: "openai",
+      apiKey: "",
+      model: "gpt-4o-mini",
+      systemPrompt: "Você é um assistente virtual amigável e útil. Responda de forma natural e concisa em português. Não use formatação markdown a menos que pedido. Mantenha respostas curtas para WhatsApp.",
+      maxTokens: 500,
+      temperature: 0.7,
+      ignoreCommands: true,
+      onlyPrivate: false,
+    };
+  }
+
+  // ============================================
   // CLIENTES DE IA
   // ============================================
   let openaiClient = null;
   let anthropicClient = null;
 
   function initClients() {
-    const aiConfig = config.ai || {};
+    const aiConfig = config.ai;
     if (aiConfig.provider === "openai" && aiConfig.apiKey && OpenAI) {
       openaiClient = new OpenAI({ apiKey: aiConfig.apiKey });
     }

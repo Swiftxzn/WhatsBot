@@ -25,7 +25,7 @@ const { bot, owner, prefix } = config;
 function saveConfig() {
   fs.writeFileSync(
     path.join(__dirname, "config.json"),
-    JSON.stringify({ bot, owner, prefix }, null, 2),
+    JSON.stringify({ bot, owner, prefix, ai: config.ai }, null, 2),
     "utf8",
   );
 }
