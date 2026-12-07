@@ -247,4 +247,5 @@ require("./commands/owner")(client, {
   getMediaFromMsg,
   cleanupLocks,
   state,
+  config,
 });

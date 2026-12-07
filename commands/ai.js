@@ -241,44 +241,50 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
     const currentProvider = providers[aiConfig.provider] || aiConfig.provider;
     const hasKey = aiConfig.provider !== "ollama" && aiConfig.apiKey ? "✅ Configurada" : (aiConfig.provider === "ollama" ? "🔓 Não precisa" : "❌ Não configurada");
 
-    const menu = `🤖 *CONFIGURAÇÃO DE IA*
-
-*Status:* ${status}
-*Provedor:* ${currentProvider}
-*Modelo:* ${aiConfig.model || getDefaultModel(aiConfig.provider)}
-*API Key:* ${hasKey}
-*Ollama Host:* ${aiConfig.ollamaHost || "http://localhost:11434"}
-
-*PROVEDORES DISPONÍVEIS:*
-${Object.entries(providers).map(([k, v]) => `• ${k}: ${v}`).join("\n")}
-
-*COMANDOS:*
-${prefix}ia on/off — Ativa/desativa IA
-${prefix}ia provider <provedor> — openai/anthropic/gemini/ollama
-${prefix}ia model <modelo> — Define modelo
-${prefix}ia key <chave> — Define API Key (exceto Ollama)
-${prefix}ia prompt <texto> — Muda prompt do sistema
-${prefix}ia temp <0-2> — Temperatura (criatividade)
-${prefix}ia tokens <num> — Max tokens da resposta
-${prefix}ia ignore on/off — Ignorar comandos
-${prefix}ia private on/off — Só responder em privado
-${prefix}ia ollama-host <url> — Host do Ollama (padrão: http://localhost:11434)
-
-*EXEMPLOS:*
-${prefix}ia provider gemini
-${prefix}ia provider ollama
-${prefix}ia model gemini-1.5-flash
-${prefix}ia model llama3.1:8b
-${prefix}ia key SUA_KEY_AQUI
-${prefix}ia prompt Você é um assistente sarcástico...
-${prefix}ia temp 0.7
-${prefix}ia ollama-host http://192.168.1.100:11434
-
-*MODELOS RECOMENDADOS:*
-• OpenAI: gpt-4o-mini, gpt-3.5-turbo, gpt-4o
-• Anthropic: claude-3-haiku, claude-3-5-sonnet
-• Gemini: gemini-1.5-flash, gemini-1.5-pro
-• Ollama: llama3.1:8b, mistral:7b, gemma2:9b, phi3:mini`;
+    const menu = `+================================+
+|=====[ *CONFIGURAÇÃO DE IA* ]=====
+|
+|-> Status: ${status}
+|-> Provedor: ${currentProvider}
+|-> Modelo: ${aiConfig.model || getDefaultModel(aiConfig.provider)}
+|-> API Key: ${hasKey}
+|-> Ollama Host: ${aiConfig.ollamaHost || "http://localhost:11434"}
+|
+|=====[ *PROVEDORES DISPONÍVEIS* ]=====
+|
+${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
+|
+|=====[ *COMANDOS* ]=====
+|
+|-> *${prefix}ia on/off* — Ativar ou desativar a IA
+|-> *${prefix}ia provider <provedor>* — Definir o provedor
+|-> *${prefix}ia model <modelo>* — Definir o modelo
+|-> *${prefix}ia key <chave>* — Configurar a API Key (exceto Ollama)
+|-> *${prefix}ia prompt <texto>* — Definir as instruções do sistema
+|-> *${prefix}ia temp <0-2>* — Ajustar a criatividade das respostas
+|-> *${prefix}ia tokens <número>* — Definir o limite de tokens
+|-> *${prefix}ia ignore on/off* — Ignorar comandos nas respostas
+|-> *${prefix}ia private on/off* — Responder somente em conversas privadas
+|-> *${prefix}ia ollama-host <url>* — Definir o endereço do Ollama
+|
+|=====[ *EXEMPLOS* ]=====
+|
+|-> *${prefix}ia provider gemini*
+|-> *${prefix}ia provider ollama*
+|-> *${prefix}ia model gemini-1.5-flash*
+|-> *${prefix}ia model llama3.1:8b*
+|-> *${prefix}ia key SUA_KEY_AQUI*
+|-> *${prefix}ia prompt Você é um assistente sarcástico...*
+|-> *${prefix}ia temp 0.7*
+|-> *${prefix}ia ollama-host http://192.168.1.100:11434*
+|
+|=====[ *MODELOS RECOMENDADOS* ]=====
+|
+|-> OpenAI: gpt-4o-mini, gpt-3.5-turbo, gpt-4o
+|-> Anthropic: claude-3-haiku, claude-3-5-sonnet
+|-> Gemini: gemini-1.5-flash, gemini-1.5-pro
+|-> Ollama: llama3.1:8b, mistral:7b, gemma2:9b, phi3:mini
++================================+`;
 
     return reactAndReply(msg, "🤖", menu);
   });
