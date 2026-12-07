@@ -48,7 +48,7 @@ if (!config.state) {
 const state = config.state;
 
 // Banner de inicialização
-log.banner(bot.name, "1.0.0", prefix);
+log.banner(bot.name, "1.0.1", prefix);
 
 // ============================================
 // HELPERS & UTILS
@@ -166,11 +166,19 @@ async function shutdown() {
 // EVENTOS BASE
 // ============================================
 
-client.on("ready", () => {
+client.on("ready", async () => {
   log.start(`${bot.name} está pronto!`);
   log.config("Prefixo", prefix);
   log.config("Provedor IA", config.ai?.provider || "desativado");
   log.config("Modelo IA", config.ai?.model || "—");
+
+  // Envia mensagem "Bot ON" para o dono
+  try {
+    await client.sendMessage(owner.number, `🤖 *${bot.name} ONLINE*\n\n✅ Bot iniciado com sucesso!\n🕐 ${new Date().toLocaleString("pt-BR")}\n📱 Prefixo: ${prefix}\n🤖 IA: ${config.ai?.enabled ? `${config.ai.provider} (${config.ai.model})` : "Desativada"}`);
+    log.success(`Notificação "Bot ON" enviada para ${owner.number}`);
+  } catch (e) {
+    log.error("Erro ao enviar notificação ON:", e.message);
+  }
 });
 
 client.on("qr", (qr) => {
