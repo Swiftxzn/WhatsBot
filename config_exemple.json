@@ -1,0 +1,24 @@
+{
+  "bot": {
+    "name": "Dutzz ",
+    "number": "9999999999999@c.us",
+    "lid": "9999999999999999@lid"
+  },
+  "owner": {
+    "name": "Swiftxzn",
+    "number": "9999999999999@c.us",
+    "lid": "9999999999999999@lid"
+  },
+  "prefix": "/",
+  "ai": {
+    "enabled": true,
+    "provider": " ",
+    "apiKey": " ",
+    "model": " ",
+    "systemPrompt": "Você é um assistente virtual amigável e útil.",
+    "maxTokens": 500,
+    "temperature": 0.7,
+    "ignoreCommands": true,
+    "onlyPrivate": true
+  }
+}
