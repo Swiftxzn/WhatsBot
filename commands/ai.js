@@ -3,6 +3,8 @@
  * Responde mensagens que não são comandos
  */
 
+const log = require("../utils/logger");
+
 let OpenAI, Anthropic, GoogleGenAI, Ollama;
 
 try { OpenAI = require("openai"); } catch (e) {}
@@ -44,22 +46,26 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
     // OpenAI
     if (aiConfig.provider === "openai" && aiConfig.apiKey && OpenAI) {
       openaiClient = new OpenAI({ apiKey: aiConfig.apiKey });
+      log.config("IA Client", "OpenAI conectado");
     }
 
     // Anthropic
     if (aiConfig.provider === "anthropic" && aiConfig.apiKey && Anthropic) {
       anthropicClient = new Anthropic({ apiKey: aiConfig.apiKey });
+      log.config("IA Client", "Anthropic conectado");
     }
 
     // Google Gemini
     if (aiConfig.provider === "gemini" && aiConfig.apiKey && GoogleGenAI) {
       const genAI = new GoogleGenAI.GoogleGenerativeAI(aiConfig.apiKey);
       geminiClient = genAI.getGenerativeModel({ model: aiConfig.model || "gemini-1.5-flash" });
+      log.config("IA Client", "Google Gemini conectado");
     }
 
     // Ollama (local, sem API key)
     if (aiConfig.provider === "ollama" && Ollama) {
       ollamaClient = new Ollama({ host: aiConfig.ollamaHost || "http://localhost:11434" });
+      log.config("IA Client", `Ollama conectado (${aiConfig.ollamaHost})`);
     }
   }
 
@@ -92,6 +98,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           max_tokens: maxTokens,
           temperature,
         });
+        log.ai("OpenAI", model, `Resposta gerada para ${senderName}`);
         return completion.choices[0]?.message?.content?.trim();
       }
 
@@ -104,6 +111,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           max_tokens: maxTokens,
           temperature,
         });
+        log.ai("Anthropic", model, `Resposta gerada para ${senderName}`);
         return completion.content[0]?.text?.trim();
       }
 
@@ -116,6 +124,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           },
         });
         const result = await chat.sendMessage(`${systemPrompt}\n\nUsuário: ${message}`);
+        log.ai("Gemini", model, `Resposta gerada para ${senderName}`);
         return result.response.text().trim();
       }
 
@@ -132,10 +141,11 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
             temperature,
           },
         });
+        log.ai("Ollama", model, `Resposta gerada para ${senderName}`);
         return response.message.content.trim();
       }
     } catch (e) {
-      console.error("[AI] Erro ao gerar resposta:", e.message);
+      log.error(`Erro IA (${aiConfig.provider}):`, e.message);
       return "❌ Erro ao processar com IA. Tente novamente.";
     }
     return null;
@@ -191,13 +201,24 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
 
       if (response) {
         await msg.reply(response);
+        log.ai(aiConfig.provider, aiConfig.model, `Respondeu ${msg.from}`);
       }
 
       await chat.clearState();
     } catch (e) {
-      console.error("[AI] Erro no handler:", e.message);
+      log.error("Erro handler IA:", e.message);
     }
   });
+
+  function getDefaultModel(provider) {
+    const defaults = {
+      openai: "gpt-4o-mini",
+      anthropic: "claude-3-haiku",
+      gemini: "gemini-1.5-flash",
+      ollama: "llama3.1:8b",
+    };
+    return defaults[provider] || "gpt-4o-mini";
+  }
 
   // ============================================
   // COMANDOS DE CONFIGURAÇÃO DA IA (apenas dono)
@@ -270,6 +291,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
       config.ai.enabled = args[0] === "on";
       initClients();
       saveConfig();
+      log.config("IA", `${config.ai.enabled ? "Ativada" : "Desativada"}`);
       return reactAndReply(msg, config.ai.enabled ? "✅" : "⏸️", `IA ${config.ai.enabled ? "ativada" : "desativada"}`);
     }
   });
@@ -284,6 +306,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
         config.ai.provider = args[1].toLowerCase();
         initClients();
         saveConfig();
+        log.config("IA Provider", config.ai.provider);
         return reactAndReply(msg, "✅", `Provedor: ${config.ai.provider}`);
       }
       return reactAndReply(msg, "❌", `Use: ${valid.join(", ")}`);
@@ -297,6 +320,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
     if (args[0] === "model" && args[1]) {
       config.ai.model = args.slice(1).join(" ");
       saveConfig();
+      log.config("IA Model", config.ai.model);
       return reactAndReply(msg, "✅", `Modelo: ${config.ai.model}`);
     }
   });
@@ -309,6 +333,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
       config.ai.apiKey = args.slice(1).join(" ");
       initClients();
       saveConfig();
+      log.config("IA Key", "Configurada ✓");
       return reactAndReply(msg, "🔐", "API Key configurada!");
     }
   });
@@ -321,6 +346,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
       config.ai.ollamaHost = args[1];
       initClients();
       saveConfig();
+      log.config("Ollama Host", config.ai.ollamaHost);
       return reactAndReply(msg, "✅", `Ollama Host: ${config.ai.ollamaHost}`);
     }
   });
@@ -332,6 +358,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
     if (args[0] === "prompt" && args[1]) {
       config.ai.systemPrompt = args.slice(1).join(" ");
       saveConfig();
+      log.config("IA Prompt", "Atualizado");
       return reactAndReply(msg, "✅", "Prompt do sistema atualizado!");
     }
   });
@@ -345,6 +372,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
       if (temp >= 0 && temp <= 2) {
         config.ai.temperature = temp;
         saveConfig();
+        log.config("IA Temp", temp);
         return reactAndReply(msg, "✅", `Temperatura: ${temp}`);
       }
       return reactAndReply(msg, "❌", "Use valor entre 0 e 2");
@@ -360,6 +388,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
       if (tokens > 0 && tokens <= 8000) {
         config.ai.maxTokens = tokens;
         saveConfig()
+        log.config("IA MaxTokens", tokens);
         return reactAndReply(msg, "✅", `Max tokens: ${tokens}`);
       }
       return reactAndReply(msg, "❌", "Use valor entre 1 e 8000");
@@ -373,6 +402,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
     if (args[0] === "ignore" && args[1]) {
       config.ai.ignoreCommands = args[1] === "on";
       saveConfig();
+      log.config("IA IgnoreCmds", config.ai.ignoreCommands ? "on" : "off");
       return reactAndReply(msg, config.ai.ignoreCommands ? "✅" : "⏸️", `Ignorar comandos: ${config.ai.ignoreCommands ? "sim" : "não"}`);
     }
   });
@@ -384,6 +414,7 @@ ${prefix}ia ollama-host http://192.168.1.100:11434
     if (args[0] === "private" && args[1]) {
       config.ai.onlyPrivate = args[1] === "on";
       saveConfig();
+      log.config("IA OnlyPrivate", config.ai.onlyPrivate ? "on" : "off");
       return reactAndReply(msg, config.ai.onlyPrivate ? "🔒" : "🌐", `Só privado: ${config.ai.onlyPrivate ? "sim" : "não"}`);
     }
   });

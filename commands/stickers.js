@@ -2,10 +2,14 @@
  * Comandos de stickers: /s, /saudio
  */
 
+const log = require("../utils/logger");
+
 module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMediaFromMsg }) => {
   // /s - sticker normal
   client.on("message", async (msg) => {
     if (!isCommand(msg, "s")) return;
+
+    log.cmd(msg.from, "s");
 
     const targetMsg = await getMediaFromMsg(msg);
     if (!targetMsg) return reactAndReply(msg, "❌", "Para criar um sticker, envie ou responda a uma imagem ou vídeo com */s*.");
@@ -18,8 +22,9 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
         stickerName: owner.name,
       });
       await msg.react("✅");
+      log.sticker(`Sticker criado por ${msg.from}`);
     } catch (e) {
-      console.error("Erro sticker:", e);
+      log.error("Erro sticker:", e.message);
       await reactAndReply(msg, "❌", "Não foi possível criar o sticker. Tente novamente.");
     }
   });
@@ -27,6 +32,8 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
   // /saudio - sticker com áudio (apenas vídeo)
   client.on("message", async (msg) => {
     if (!isCommand(msg, "saudio")) return;
+
+    log.cmd(msg.from, "saudio");
 
     const targetMsg = await getMediaFromMsg(msg);
     if (!targetMsg) return reactAndReply(msg, "❌", "Para criar um sticker com áudio, envie ou responda a um vídeo com */saudio*.");
@@ -43,8 +50,9 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, getMed
         stickerName: owner.name,
       });
       await msg.react("✅");
+      log.sticker(`Sticker c/ áudio criado por ${msg.from}`);
     } catch (e) {
-      console.error("Erro sticker áudio:", e);
+      log.error("Erro sticker áudio:", e.message);
       if (e.code === "ENOENT" || e.message?.includes("ffmpeg")) {
         await reactAndReply(
           msg,

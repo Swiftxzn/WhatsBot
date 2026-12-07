@@ -10,8 +10,8 @@
   "devDependencies": {
     "nodemon": "^3.1.4"
   },
-  "name": "teste",
-  "version": "1.0.0",
+  "name": "DutzzBot",
+  "version": "1.0.1",
   "description": "",
   "main": "main.js",
   "scripts": {
@@ -19,7 +19,7 @@
     "dev": "nodemon --watch main.js --watch config.json --signal SIGTERM --delay 5 . -- --dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "author": "swiftxzn",
+  "author": "Swiftxzn",
   "license": "ISC",
   "keywords": []
 }

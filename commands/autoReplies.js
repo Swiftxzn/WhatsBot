@@ -3,6 +3,8 @@
  * Respostas automáticas para textos, ligações e áudios
  */
 
+const log = require("../utils/logger");
+
 module.exports = (client, { state, prefix }) => {
   // ============================================
   // CONFIGURAÇÃO DAS AUTO-RESPPOSTAS (textos)
@@ -43,6 +45,7 @@ module.exports = (client, { state, prefix }) => {
         await msg.ack();
         const chat = await msg.getChat();
         await chat.sendSeen();
+        log.debug(`Auto-view: marcado como lido para ${msg.from}`);
       } catch (e) {}
     }
 
@@ -65,6 +68,7 @@ module.exports = (client, { state, prefix }) => {
       if (autoReplies[text]) {
         await safeReact(autoReplies[text].reaction);
         if (autoReplies[text].reply) await msg.reply(autoReplies[text].reply);
+        log.success(`Auto-reply: "${text}" → respondeu`);
         return;
       }
 
@@ -73,6 +77,7 @@ module.exports = (client, { state, prefix }) => {
         if (text.includes(keyword) && keyword.length > 2) {
           await safeReact(data.reaction);
           if (data.reply) await msg.reply(data.reply);
+          log.success(`Auto-reply (parcial): "${keyword}" → respondeu`);
           break;
         }
       }
@@ -83,8 +88,9 @@ module.exports = (client, { state, prefix }) => {
       try {
         await msg.react("🎵").catch(() => {});
         await msg.reply(audioReply);
+        log.ai("auto-audio", "reply", `Respondeu áudio de ${msg.from}`);
       } catch (e) {
-        console.error("Erro auto-audio:", e);
+        log.error("Erro auto-audio:", e.message);
       }
     }
   });
@@ -102,9 +108,9 @@ module.exports = (client, { state, prefix }) => {
       // Envia mensagem para quem ligou
       const chat = await call.getChat();
       await chat.sendMessage(callReply);
-      console.log("[AutoCall] Ligação rejeitada e resposta enviada para:", call.from);
+      log.warn(`Auto-call: Ligação de ${call.from} rejeitada + resposta enviada`);
     } catch (e) {
-      console.error("Erro auto-call:", e);
+      log.error("Erro auto-call:", e.message);
     }
   });
 };

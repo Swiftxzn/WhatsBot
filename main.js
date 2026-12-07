@@ -11,11 +11,15 @@ const qrcode = require("qrcode-terminal");
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
+const log = require("./utils/logger");
 
 const config = JSON.parse(
   fs.readFileSync(path.join(__dirname, "config.json"), "utf8"),
 );
 const { bot, owner, prefix } = config;
+
+// Banner de inicialização
+log.banner(bot.name, "1.0.0", prefix);
 
 // ============================================
 // HELPERS & UTILS
@@ -118,12 +122,12 @@ let isShuttingDown = false;
 async function shutdown() {
   if (isShuttingDown) return;
   isShuttingDown = true;
-  console.log("Encerrando cliente...");
+  log.stop("Encerrando cliente...");
   try {
     await client.destroy();
-    console.log("Cliente encerrado com sucesso");
+    log.success("Cliente encerrado com sucesso");
   } catch (e) {
-    console.error("Erro ao encerrar:", e);
+    log.error("Erro ao encerrar:", e.message);
   }
   process.exit(0);
 }
@@ -134,13 +138,21 @@ async function shutdown() {
 // ============================================
 
 client.on("ready", () => {
-  console.log(`Cliente ${bot.name} está pronto!`);
-  console.log(`Prefixo: ${prefix}`);
+  log.start(`${bot.name} está pronto!`);
+  log.config("Prefixo", prefix);
+  log.config("Provedor IA", config.ai?.provider || "desativado");
+  log.config("Modelo IA", config.ai?.model || "—");
 });
 
-client.on("qr", (qr) => qrcode.generate(qr, { small: true }));
+client.on("qr", (qr) => {
+  log.qr("QR Code gerado - escaneie com WhatsApp");
+  qrcode.generate(qr, { small: true });
+});
 
-client.on("message_create", (message) => console.log(message.body));
+client.on("message_create", (message) => {
+  if (message.fromMe) return;
+  log.msg(message.from, message.body || "[mídia]");
+});
 
 client.initialize();
 

@@ -2,6 +2,8 @@
  * Comandos de jogos: /jogos, /dado, /moeda, /numero, /pergunta, /rps
  */
 
+const log = require("../utils/logger");
+
 module.exports = (client, { prefix, reactAndReply, isCommand }) => {
   const games = {
     dado: () => `🎲 *Resultado do dado*
@@ -49,6 +51,8 @@ Minha escolha: *${botEscolha}*
   // /jogos ou /jogo - menu
   client.on("message", async (msg) => {
     if (isCommand(msg, "jogos") || isCommand(msg, "jogo")) {
+      log.cmd(msg.from, "jogos");
+
       const menu = `🎮 *JOGOS RÁPIDOS*
 _Escolha uma opção e envie o comando correspondente._
 
@@ -63,12 +67,25 @@ _Exemplo: ${prefix}rps pedra_`;
     }
 
     // Comandos individuais
-    if (isCommand(msg, "dado")) return reactAndReply(msg, "🎲", games.dado());
-    if (isCommand(msg, "moeda")) return reactAndReply(msg, "🪙", games.moeda());
-    if (isCommand(msg, "numero")) return reactAndReply(msg, "🔢", games.numero());
-    if (isCommand(msg, "pergunta")) return reactAndReply(msg, "🎱", games.pergunta());
+    if (isCommand(msg, "dado")) {
+      log.cmd(msg.from, "dado");
+      return reactAndReply(msg, "🎲", games.dado());
+    }
+    if (isCommand(msg, "moeda")) {
+      log.cmd(msg.from, "moeda");
+      return reactAndReply(msg, "🪙", games.moeda());
+    }
+    if (isCommand(msg, "numero")) {
+      log.cmd(msg.from, "numero");
+      return reactAndReply(msg, "🔢", games.numero());
+    }
+    if (isCommand(msg, "pergunta")) {
+      log.cmd(msg.from, "pergunta");
+      return reactAndReply(msg, "🎱", games.pergunta());
+    }
 
     if (isCommand(msg, "rps")) {
+      log.cmd(msg.from, "rps");
       const args = msg.body.split(" ").slice(1);
       return reactAndReply(msg, "✂️", games.rps(args[0]));
     }

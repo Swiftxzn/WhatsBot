@@ -2,15 +2,22 @@
  * Comandos gerais: ping, info, menu, bot (público)
  */
 
-module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, state }) => {
+const log = require("../utils/logger");
+
+module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, state, config }) => {
   // /ping
   client.on("message", async (msg) => {
-    if (isCommand(msg, "ping")) return reactAndReply(msg, "🏓", "Pong! O bot está ativo e pronto para uso.");
+    if (isCommand(msg, "ping")) {
+      log.cmd(msg.from, "ping");
+      return reactAndReply(msg, "🏓", "Pong! O bot está ativo e pronto para uso.");
+    }
   });
 
   // /info
   client.on("message", async (msg) => {
     if (!isCommand(msg, "info")) return;
+
+    log.cmd(msg.from, "info");
 
     const info = `🤖 *${bot.name}*
 _Assistente virtual_
@@ -37,6 +44,8 @@ _Assistente virtual_
   client.on("message", async (msg) => {
     if (!isCommand(msg, "menu")) return;
 
+    log.cmd(msg.from, "menu");
+
     const menu = `🤖 *${bot.name}*
 _Assistente virtual_
 
@@ -60,13 +69,15 @@ Diga: oi, tchau, bom dia, obrigado, vlw, ajuda...`;
   client.on("message", async (msg) => {
     if (!isCommand(msg, "bot")) return;
 
+    log.cmd(msg.from, "bot");
+
     const aiConfig = config.ai || {};
     const status = state.autoRepliesEnabled ? "✅ Ativado" : "⏸️ Desativado";
     const viewStatus = state.autoViewEnabled ? "✅ Ativado" : "⏸️ Desativado";
     const callStatus = state.autoCallReplyEnabled ? "✅ Ativado" : "⏸️ Desativado";
     const audioStatus = state.autoAudioReplyEnabled ? "✅ Ativado" : "⏸️ Desativado";
     const aiStatus = aiConfig.enabled ? "✅ Ativado" : "⏸️ Desativado";
-    const aiProvider = aiConfig.provider === "openai" ? "🤖 OpenAI" : "🧠 Anthropic";
+    const aiProvider = aiConfig.provider === "openai" ? "🤖 OpenAI" : aiConfig.provider === "anthropic" ? "🧠 Anthropic" : aiConfig.provider === "gemini" ? "💎 Gemini" : aiConfig.provider === "ollama" ? "🦙 Ollama" : "—";
 
     const botInfo = `⚙️ *CONFIGURAÇÕES DO BOT*
 
