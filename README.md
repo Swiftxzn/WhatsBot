@@ -59,38 +59,95 @@ npm start
 
 ### 📱 Termux (Android)
 
+#### 🚀 Instalação Rápida (Comando Único)
+
 ```bash
-# Atualize pacotes
+pkg update && pkg upgrade -y && pkg install nodejs git ffmpeg python build-essential termux-api -y && git clone https://github.com/Swiftxzn/WhatsBot.git && cd WhatsBot && npm install && termux-wake-lock && npm run dev
+```
+
+#### 📋 Instalação Passo a Passo (Recomendado)
+
+```bash
+# 1. Atualize pacotes
 pkg update && pkg upgrade -y
 
-# Instale Node.js, Git, FFmpeg e Python (necessário para alguns módulos)
-pkg install nodejs git ffmpeg python -y
+# 2. Instale dependências necessárias
+pkg install nodejs git ffmpeg python build-essential termux-api -y
 
-# Clone o repositório
+# 3. Clone o repositório
 git clone https://github.com/Swiftxzn/WhatsBot.git
 cd WhatsBot
 
-# Instale dependências (pode demorar um pouco no Termux)
+# 4. Instale dependências do Node.js
 npm install
 
-# Se der erro de permissão ou módulos nativos:
+# 5. Se der erro de módulos nativos (canvas, sharp, etc):
 pkg install build-essential -y
 npm rebuild
 
-# Inicie
+# 6. Ative wake-lock (impede hibernação)
+termux-wake-lock
+
+# 7. Inicie o bot
 npm run dev
 ```
 
-> **Dicas Termux:**
-> - Mantenha o Termux aberto (não minimize) enquanto o bot roda
-> - Use `termux-wake-lock` para evitar que o Android hiberne o app:
->   ```bash
->   pkg install termux-api -y
->   termux-wake-lock
->   ```
-> - Para rodar em background: `npm run dev &` ou use `nohup npm run dev &`
+#### 🔧 Comandos Úteis Termux
+
+```bash
+# Manter acordado permanentemente
+termux-wake-lock
+
+# Liberar wake-lock
+termux-wake-unlock
+
+# Ver status da bateria
+termux-battery-status
+
+# Rodar em background (detach)
+nohup npm run dev &
+
+# Ver logs em background
+tail -f nohup.out
+
+# Matar processo em background
+pkill -f "node.*main.js"
+
+# Atualizar bot
+git pull && npm install && npm run dev
+```
+
+#### ⚙️ Configurações Recomendadas Termux
+
+```bash
+# Evita que o Android mate o processo
+pkg install termux-api -y
+termux-wake-lock
+
+# Permite acesso ao armazenamento (para session/)
+termux-setup-storage
+
+# Aumenta limite de arquivos abertos
+echo "fs.file-max = 100000" >> $PREFIX/etc/sysctl.conf
+```
+
+> **⚠️ Importante no Android 12+:**
+> - Vá em **Configurações > Apps > Termux > Bateria > Irrestrito**
+> - Desative "Otimização de bateria" para o Termux
+> - Mantenha o app **aberto** (não swipe para fechar)
+
+#### 🐛 Solução de Problemas Comuns
+
+| Problema | Solução |
+|----------|---------|
+| `npm install` falha | `pkg install build-essential python && npm rebuild` |
+| Bot para quando tela apaga | `termux-wake-lock` + config bateria irrestrita |
+| `Error: spawn ffmpeg ENOENT` | `pkg install ffmpeg -y` |
+| `EMFILE: too many open files` | `ulimit -n 10000` antes de `npm run dev` |
+| QR code não aparece | `pkg install qrcode-terminal` (já nas deps) |
 
 ---
+
 
 ## ⚙️ Configuração
 
@@ -275,7 +332,20 @@ O terminal exibe logs bonitos com cores e símbolos:
 
 ## 📝 Licença
 
-MIT — Use como quiser.
+**GNU AGPLv3** — Licença livre e copyleft forte.
+
+- ✅ Uso comercial permitido
+- ✅ Modificação permitida
+- ✅ Distribuição permitida
+- ✅ Uso privado permitido
+- ⚠️ **Copyleft forte:** Se você modificar e rodar em servidor público (WhatsApp Bot), deve disponibilizar o código fonte
+- ⚠️ **Requisito de rede:** Se oferecer o serviço via rede (WhatsApp), deve oferecer acesso ao código fonte modificado
+- ❌ Não pode sublicenciar sob outra licença
+- ❌ Sem garantia
+
+Veja [`LICENSE`](LICENSE) para o texto completo.
+
+> **Diferença chave AGPLv3 vs GPLv3:** O AGPLv3 exige que, se você rodar o software modificado em um servidor acessível pela rede (como um bot WhatsApp), você deve oferecer o código fonte aos usuários que interagem com ele.
 
 ---
 
