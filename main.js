@@ -34,7 +34,18 @@ const log = require("./utils/logger");
 const config = JSON.parse(
   fs.readFileSync(path.join(__dirname, "config.json"), "utf8"),
 );
-const { bot, owner, prefix } = config;
+const { bot, owner, prefix, ai } = config;
+
+// Garante que state existe no config
+if (!config.state) {
+  config.state = {
+    autoRepliesEnabled: true,
+    autoViewEnabled: false,
+    autoCallReplyEnabled: false,
+    autoAudioReplyEnabled: false,
+  };
+}
+const state = config.state;
 
 // Banner de inicialização
 log.banner(bot.name, "1.0.0", prefix);
@@ -47,7 +58,7 @@ log.banner(bot.name, "1.0.0", prefix);
 function saveConfig() {
   fs.writeFileSync(
     path.join(__dirname, "config.json"),
-    JSON.stringify({ bot, owner, prefix, ai: config.ai }, null, 2),
+    JSON.stringify({ bot, owner, prefix, ai: config.ai, state: config.state }, null, 2),
     "utf8",
   );
 }
@@ -173,14 +184,6 @@ client.on("message_create", (message) => {
 });
 
 client.initialize();
-
-// Estado compartilhado (objeto = passagem por referência)
-const state = {
-  autoRepliesEnabled: true,
-  autoViewEnabled: false,
-  autoCallReplyEnabled: false,
-  autoAudioReplyEnabled: false,
-};
 
 // ============================================
 // AUTO-REPLIES & AUTO-VIEW (módulo separado)

@@ -85,10 +85,16 @@ npm install
 pkg install build-essential -y
 npm rebuild
 
-# 6. Ative wake-lock (impede hibernação)
+# 6. Copie o congig.json e edite
+cp config_exemple.json config.json
+nano config.json 
+# para salvar use CTRL+O, ENTER e CTRL+X
+
+
+# 7. Ative wake-lock (impede hibernação)
 termux-wake-lock
 
-# 7. Inicie o bot
+# 8. Inicie o bot
 npm run dev
 ```
 

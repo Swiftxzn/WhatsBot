@@ -179,6 +179,7 @@ ${owner.lid ? `|-> Identificador: ${owner.lid}\n` : ""}|
     }
     state.autoRepliesEnabled = args[0].toLowerCase() === "on";
     log.config("AutoReply", state.autoRepliesEnabled ? "on" : "off");
+    saveConfig();
     return reactAndReply(
       msg,
       state.autoRepliesEnabled ? "✅" : "⏹️",
@@ -196,6 +197,7 @@ ${owner.lid ? `|-> Identificador: ${owner.lid}\n` : ""}|
     }
     state.autoViewEnabled = args[0].toLowerCase() === "on";
     log.config("AutoView", state.autoViewEnabled ? "on" : "off");
+    saveConfig();
     return reactAndReply(
       msg,
       state.autoViewEnabled ? "👁️" : "🙈",
@@ -213,6 +215,7 @@ ${owner.lid ? `|-> Identificador: ${owner.lid}\n` : ""}|
     }
     state.autoCallReplyEnabled = args[0].toLowerCase() === "on";
     log.config("AutoCall", state.autoCallReplyEnabled ? "on" : "off");
+    saveConfig();
     return reactAndReply(
       msg,
       state.autoCallReplyEnabled ? "📞" : "📵",
@@ -230,6 +233,7 @@ ${owner.lid ? `|-> Identificador: ${owner.lid}\n` : ""}|
     }
     state.autoAudioReplyEnabled = args[0].toLowerCase() === "on";
     log.config("AutoAudio", state.autoAudioReplyEnabled ? "on" : "off");
+    saveConfig();
     return reactAndReply(
       msg,
       state.autoAudioReplyEnabled ? "🎵" : "🔇",
