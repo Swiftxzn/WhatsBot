@@ -33,31 +33,217 @@ function saveCustomSites(sites) {
 }
 
 const DEFAULT_SITES = [
+  // Desenvolvimento & Código
   { name: "GitHub", url: "https://github.com/{username}", check: "404" },
   { name: "GitLab", url: "https://gitlab.com/{username}", check: "404" },
+  { name: "Bitbucket", url: "https://bitbucket.org/{username}", check: "404" },
+  { name: "CodePen", url: "https://codepen.io/{username}", check: "404" },
+  { name: "JSFiddle", url: "https://jsfiddle.net/user/{username}", check: "404" },
+  { name: "Replit", url: "https://replit.com/@{username}", check: "404" },
+  { name: "Stack Overflow", url: "https://stackoverflow.com/users/{username}", check: "404" },
+  { name: "Stack Exchange", url: "https://stackexchange.com/users/{username}", check: "404" },
+  { name: "Dev.to", url: "https://dev.to/{username}", check: "404" },
+  { name: "Hashnode", url: "https://{username}.hashnode.dev", check: "404" },
+  { name: "Product Hunt", url: "https://producthunt.com/@{username}", check: "404" },
+  { name: "Hacker News", url: "https://news.ycombinator.com/user?id={username}", check: "404" },
+  { name: "CTO.ai", url: "https://cto.ai/@{username}", check: "404" },
+  { name: "Glitch", url: "https://glitch.com/@{username}", check: "404" },
+  { name: "CodeSandbox", url: "https://codesandbox.io/u/{username}", check: "404" },
+  { name: "Vercel", url: "https://vercel.com/{username}", check: "404" },
+  { name: "Netlify", url: "https://app.netlify.com/teams/{username}", check: "skip" },
+  { name: "Heroku", url: "https://dashboard.heroku.com/apps/{username}", check: "skip" },
+  { name: "Docker Hub", url: "https://hub.docker.com/u/{username}", check: "404" },
+  { name: "npm", url: "https://www.npmjs.com/~{username}", check: "404" },
+  { name: "PyPI", url: "https://pypi.org/user/{username}", check: "404" },
+  { name: "Crates.io", url: "https://crates.io/users/{username}", check: "404" },
+  { name: "Packagist", url: "https://packagist.org/users/{username}", check: "404" },
+  { name: "RubyGems", url: "https://rubygems.org/profiles/{username}", check: "404" },
+  { name: "CocoaPods", url: "https://cocoapods.org/users/{username}", check: "404" },
+
+  // Redes Sociais Principais
   { name: "Twitter/X", url: "https://x.com/{username}", check: "404" },
   { name: "Instagram", url: "https://instagram.com/{username}", check: "404" },
+  { name: "Facebook", url: "https://facebook.com/{username}", check: "skip" },
   { name: "LinkedIn", url: "https://linkedin.com/in/{username}", check: "404" },
   { name: "Reddit", url: "https://reddit.com/user/{username}", check: "404" },
   { name: "YouTube", url: "https://youtube.com/@{username}", check: "404" },
   { name: "TikTok", url: "https://tiktok.com/@{username}", check: "404" },
   { name: "Telegram", url: "https://t.me/{username}", check: "404" },
-  { name: "Medium", url: "https://medium.com/@{username}", check: "404" },
-  { name: "Dev.to", url: "https://dev.to/{username}", check: "404" },
-  { name: "Pinterest", url: "https://pinterest.com/{username}", check: "404" },
-  { name: "Twitch", url: "https://twitch.tv/{username}", check: "404" },
-  { name: "Steam", url: "https://steamcommunity.com/id/{username}", check: "404" },
-  { name: "Discord", url: "https://discord.com/users/{username}", check: "skip" },
-  { name: "Facebook", url: "https://facebook.com/{username}", check: "skip" },
   { name: "Snapchat", url: "https://snapchat.com/add/{username}", check: "404" },
-  { name: "Vimeo", url: "https://vimeo.com/{username}", check: "404" },
+  { name: "Pinterest", url: "https://pinterest.com/{username}", check: "404" },
+  { name: "Tumblr", url: "https://{username}.tumblr.com", check: "404" },
+  { name: "Mastodon", url: "https://mastodon.social/@{username}", check: "404" },
+  { name: "Bluesky", url: "https://bsky.app/profile/{username}", check: "404" },
+  { name: "Threads", url: "https://threads.net/@{username}", check: "skip" },
+  { name: "VK", url: "https://vk.com/{username}", check: "404" },
+  { name: "OK.ru", url: "https://ok.ru/{username}", check: "404" },
+  { name: "Weibo", url: "https://weibo.com/{username}", check: "skip" },
+  { name: "Douyin", url: "https://douyin.com/user/{username}", check: "skip" },
+  { name: "Xiaohongshu", url: "https://xiaohongshu.com/user/{username}", check: "skip" },
+  { name: "KakaoTalk", url: "https://pf.kakao.com/{username}", check: "skip" },
+  { name: "Line", url: "https://line.me/ti/p/{username}", check: "skip" },
+
+  // Conteúdo & Blogging
+  { name: "Medium", url: "https://medium.com/@{username}", check: "404" },
+  { name: "Substack", url: "https://{username}.substack.com", check: "404" },
+  { name: "Ghost", url: "https://{username}.ghost.io", check: "404" },
+  { name: "WordPress.com", url: "https://{username}.wordpress.com", check: "404" },
+  { name: "Blogger", url: "https://{username}.blogspot.com", check: "404" },
+  { name: "Wix", url: "https://{username}.wixsite.com", check: "404" },
+  { name: "Squarespace", url: "https://{username}.squarespace.com", check: "404" },
+  { name: "Notion", url: "https://{username}.notion.site", check: "404" },
+  { name: "Beehiiv", url: "https://{username}.beehiiv.com", check: "404" },
+  { name: "Buttondown", url: "https://buttondown.email/{username}", check: "404" },
+  { name: "Revue", url: "https://www.getrevue.co/profile/{username}", check: "404" },
+  { name: "Write.as", url: "https://write.as/{username}", check: "404" },
+  { name: "Telegra.ph", url: "https://telegra.ph/{username}", check: "404" },
+
+  // Design & Criativo
+  { name: "Behance", url: "https://behance.net/{username}", check: "404" },
+  { name: "Dribbble", url: "https://dribbble.com/{username}", check: "404" },
+  { name: "Figma", url: "https://figma.com/@{username}", check: "404" },
+  { name: "Adobe Portfolio", url: "https://{username}.adobe.com", check: "404" },
+  { name: "500px", url: "https://500px.com/{username}", check: "404" },
+  { name: "Flickr", url: "https://flickr.com/people/{username}", check: "404" },
+  { name: "Unsplash", url: "https://unsplash.com/@{username}", check: "404" },
+  { name: "Pexels", url: "https://pexels.com/@{username}", check: "404" },
+  { name: "DeviantArt", url: "https://{username}.deviantart.com", check: "404" },
+  { name: "ArtStation", url: "https://artstation.com/{username}", check: "404" },
+  { name: "Cargo Collective", url: "https://cargocollective.com/{username}", check: "404" },
+  { name: "Ello", url: "https://ello.co/{username}", check: "404" },
+  { name: "VSCO", url: "https://vsco.co/{username}", check: "404" },
+  { name: "EyeEm", url: "https://eyeem.com/u/{username}", check: "404" },
+
+  // Áudio & Vídeo
   { name: "SoundCloud", url: "https://soundcloud.com/{username}", check: "404" },
   { name: "Spotify", url: "https://open.spotify.com/user/{username}", check: "skip" },
+  { name: "Bandcamp", url: "https://{username}.bandcamp.com", check: "404" },
+  { name: "Mixcloud", url: "https://mixcloud.com/{username}", check: "404" },
+  { name: "Audius", url: "https://audius.co/{username}", check: "404" },
+  { name: "HearThis", url: "https://hearthis.at/{username}", check: "404" },
+  { name: "Twitch", url: "https://twitch.tv/{username}", check: "404" },
+  { name: "Vimeo", url: "https://vimeo.com/{username}", check: "404" },
+  { name: "Dailymotion", url: "https://dailymotion.com/{username}", check: "404" },
+  { name: "PeerTube", url: "https://peertube.social/@{username}", check: "404" },
+  { name: "Rumble", url: "https://rumble.com/user/{username}", check: "404" },
+  { name: "Odysee", url: "https://odysee.com/@{username}", check: "404" },
+  { name: "Bilibili", url: "https://space.bilibili.com/{username}", check: "skip" },
+
+  // Gaming
+  { name: "Steam", url: "https://steamcommunity.com/id/{username}", check: "404" },
+  { name: "Xbox", url: "https://xboxgamertag.com/search/{username}", check: "404" },
+  { name: "PlayStation", url: "https://psnprofiles.com/{username}", check: "404" },
+  { name: "Epic Games", url: "https://epicgames.com/id/{username}", check: "skip" },
+  { name: "Battle.net", url: "https://battle.net/{username}", check: "skip" },
+  { name: "Origin/EA", url: "https://ea.com/profile/{username}", check: "skip" },
+  { name: "GOG", url: "https://gog.com/u/{username}", check: "404" },
+  { name: "Itch.io", url: "https://{username}.itch.io", check: "404" },
+  { name: "GameJolt", url: "https://gamejolt.com/@{username}", check: "404" },
+  { name: "ModDB", url: "https://moddb.com/members/{username}", check: "404" },
+  { name: "Speedrun.com", url: "https://speedrun.com/user/{username}", check: "404" },
+  { name: "RetroAchievements", url: "https://retroachievements.org/user/{username}", check: "404" },
+  { name: "Chess.com", url: "https://chess.com/member/{username}", check: "404" },
+  { name: "Lichess", url: "https://lichess.org/@/{username}", check: "404" },
+  { name: "Roblox", url: "https://roblox.com/users/{username}/profile", check: "404" },
+  { name: "Minecraft", url: "https://namemc.com/profile/{username}", check: "404" },
+
+  // Mensageria & Comunicação
+  { name: "Discord", url: "https://discord.com/users/{username}", check: "skip" },
+  { name: "Telegram", url: "https://t.me/{username}", check: "404" },
+  { name: "Signal", url: "https://signal.me/{username}", check: "skip" },
+  { name: "Wire", url: "https://wire.com/{username}", check: "skip" },
+  { name: "Threema", url: "https://threema.id/{username}", check: "skip" },
+  { name: "Keybase", url: "https://keybase.io/{username}", check: "404" },
+  { name: "Matrix", url: "https://matrix.to/#/@{username}:matrix.org", check: "skip" },
+  { name: "Element", url: "https://app.element.io/{username}", check: "skip" },
+
+  // E-commerce & Marketplace
+  { name: "Etsy", url: "https://etsy.com/shop/{username}", check: "404" },
+  { name: "eBay", url: "https://ebay.com/usr/{username}", check: "404" },
+  { name: "Amazon", url: "https://amazon.com/shop/{username}", check: "skip" },
+  { name: "Mercado Livre", url: "https://perfil.mercadolivre.com.br/{username}", check: "404" },
+  { name: "OLX", url: "https://olx.com.br/perfil/{username}", check: "404" },
+  { name: "Depop", url: "https://depop.com/{username}", check: "404" },
+  { name: "Poshmark", url: "https://poshmark.com/closet/{username}", check: "404" },
+  { name: "Vinted", url: "https://vinted.com/{username}", check: "404" },
+  { name: "Grailed", url: "https://grailed.com/{username}", check: "404" },
+  { name: "StockX", url: "https://stockx.com/{username}", check: "skip" },
+
+  // Finanças & Crypto
+  { name: "Binance", url: "https://binance.com/{username}", check: "skip" },
+  { name: "Coinbase", url: "https://coinbase.com/{username}", check: "skip" },
+  { name: "Kraken", url: "https://kraken.com/{username}", check: "skip" },
+  { name: "Bybit", url: "https://bybit.com/{username}", check: "skip" },
+  { name: "OpenSea", url: "https://opensea.io/{username}", check: "404" },
+  { name: "Rarible", url: "https://rarible.com/{username}", check: "404" },
+  { name: "Foundation", url: "https://foundation.app/{username}", check: "404" },
+  { name: "Zora", url: "https://zora.co/{username}", check: "404" },
+  { name: "Uniswap", url: "https://app.uniswap.org/{username}", check: "skip" },
+  { name: "Etherscan", url: "https://etherscan.io/address/{username}", check: "404" },
+
+  // Educação & Conhecimento
+  { name: "Coursera", url: "https://coursera.org/user/{username}", check: "skip" },
+  { name: "edX", url: "https://edx.org/u/{username}", check: "skip" },
+  { name: "Udemy", url: "https://udemy.com/user/{username}", check: "skip" },
+  { name: "Skillshare", url: "https://skillshare.com/{username}", check: "skip" },
+  { name: "Khan Academy", url: "https://khanacademy.org/profile/{username}", check: "skip" },
+  { name: "Duolingo", url: "https://duolingo.com/{username}", check: "404" },
+  { name: "Codecademy", url: "https://codecademy.com/{username}", check: "skip" },
+  { name: "freeCodeCamp", url: "https://freecodecamp.org/{username}", check: "404" },
+  { name: "LeetCode", url: "https://leetcode.com/{username}", check: "404" },
+  { name: "HackerRank", url: "https://hackerrank.com/{username}", check: "404" },
+  { name: "Codeforces", url: "https://codeforces.com/profile/{username}", check: "404" },
+  { name: "AtCoder", url: "https://atcoder.jp/users/{username}", check: "404" },
+  { name: "TopCoder", url: "https://topcoder.com/members/{username}", check: "404" },
+  { name: "CodeSignal", url: "https://codesignal.com/{username}", check: "skip" },
+  { name: "Exercism", url: "https://exercism.org/profiles/{username}", check: "404" },
+
+  // Documentos & Produtividade
+  { name: "Notion", url: "https://notion.so/{username}", check: "404" },
+  { name: "Obsidian", url: "https://obsidian.md/{username}", check: "skip" },
+  { name: "Roam Research", url: "https://roamresearch.com/{username}", check: "skip" },
+  { name: "Logseq", url: "https://logseq.com/{username}", check: "skip" },
+  { name: "Trello", url: "https://trello.com/{username}", check: "404" },
+  { name: "GitHub Projects", url: "https://github.com/orgs/{username}/projects", check: "skip" },
+  { name: "Jira", url: "https://{username}.atlassian.net", check: "skip" },
+  { name: "Asana", url: "https://app.asana.com/{username}", check: "skip" },
+  { name: "Monday.com", url: "https://{username}.monday.com", check: "skip" },
+  { name: "ClickUp", url: "https://app.clickup.com/{username}", check: "skip" },
+  { name: "Airtable", url: "https://airtable.com/{username}", check: "skip" },
+  { name: "Coda", url: "https://coda.io/{username}", check: "skip" },
+
+  // Outros
+  { name: "Gravatar", url: "https://gravatar.com/{username}", check: "404" },
+  { name: "About.me", url: "https://about.me/{username}", check: "404" },
+  { name: "Linktree", url: "https://linktr.ee/{username}", check: "404" },
+  { name: "Bio.link", url: "https://bio.link/{username}", check: "404" },
+  { name: "Carrd", url: "https://{username}.carrd.co", check: "404" },
+  { name: "Taplink", url: "https://taplink.cc/{username}", check: "404" },
+  { name: "Koji", url: "https://koji.app/@{username}", check: "404" },
+  { name: "Buy Me a Coffee", url: "https://buymeacoffee.com/{username}", check: "404" },
+  { name: "Ko-fi", url: "https://ko-fi.com/{username}", check: "404" },
+  { name: "Patreon", url: "https://patreon.com/{username}", check: "404" },
+  { name: "Ko-fi", url: "https://ko-fi.com/{username}", check: "404" },
+  { name: "Liberapay", url: "https://liberapay.com/{username}", check: "404" },
+  { name: "OpenCollective", url: "https://opencollective.com/{username}", check: "404" },
+  { name: "Gumroad", url: "https://gumroad.com/{username}", check: "404" },
+  { name: "Lemon Squeezy", url: "https://lemonsqueezy.com/{username}", check: "404" },
 ];
 
 const PHONE_SITES = [
+  // Mensageria Direta
   { name: "WhatsApp", url: "https://wa.me/{phone}", check: "wa", format: "e164_noplus" },
   { name: "Telegram", url: "https://t.me/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Signal", url: "https://signal.me/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Viber", url: "https://viber.click/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Line", url: "https://line.me/R/ti/p/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "WeChat", url: "https://weixin.qq.com/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "KakaoTalk", url: "https://pf.kakao.com/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Threema", url: "https://threema.id/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Wire", url: "https://wire.com/{phone}", check: "skip", format: "e164_noplus" },
+  { name: "Session", url: "https://getsession.org/{phone}", check: "skip", format: "e164_noplus" },
+
+  // Recovery / Login por Telefone
   { name: "Facebook", url: "https://facebook.com/login/identify?ctx=recover", check: "skip" },
   { name: "Instagram", url: "https://instagram.com/accounts/password/reset", check: "skip" },
   { name: "Google", url: "https://accounts.google.com/signin/recovery", check: "skip" },
@@ -66,42 +252,423 @@ const PHONE_SITES = [
   { name: "LinkedIn", url: "https://linkedin.com/uas/request-password-reset", check: "skip" },
   { name: "Snapchat", url: "https://accounts.snapchat.com/accounts/password_reset", check: "skip" },
   { name: "VK", url: "https://vk.com/restore", check: "skip" },
+  { name: "TikTok", url: "https://tiktok.com/password/reset", check: "skip" },
+  { name: "Pinterest", url: "https://pinterest.com/password/reset/", check: "skip" },
+  { name: "Reddit", url: "https://reddit.com/password/reset", check: "skip" },
+  { name: "Twitch", url: "https://twitch.tv/password/reset", check: "skip" },
+  { name: "Discord", url: "https://discord.com/forgot", check: "skip" },
+  { name: "Steam", url: "https://store.steampowered.com/account/password", check: "skip" },
+  { name: "Battle.net", url: "https://battle.net/support/article/7643", check: "skip" },
+  { name: "Epic Games", url: "https://epicgames.com/id/password/reset", check: "skip" },
+  { name: "Origin/EA", url: "https://ea.com/password/reset", check: "skip" },
+  { name: "Ubisoft", url: "https://account.ubisoft.com/password/reset", check: "skip" },
+  { name: "GOG", url: "https://gog.com/user/forgot_password", check: "skip" },
+  { name: "Amazon", url: "https://amazon.com/ap/forgotpassword", check: "skip" },
+  { name: "eBay", url: "https://signin.ebay.com/ws/eBayISAPI.dll?ForgotPassword", check: "skip" },
+  { name: "PayPal", url: "https://paypal.com/signin/forgot", check: "skip" },
+  { name: "Stripe", url: "https://dashboard.stripe.com/password/reset", check: "skip" },
+  { name: "Shopify", url: "https://accounts.shopify.com/password/reset", check: "skip" },
+  { name: "GitHub", url: "https://github.com/password_reset", check: "skip" },
+  { name: "GitLab", url: "https://gitlab.com/users/password/new", check: "skip" },
+  { name: "Bitbucket", url: "https://bitbucket.org/account/password/reset", check: "skip" },
+  { name: "Docker Hub", url: "https://hub.docker.com/forgot-password", check: "skip" },
+  { name: "Netlify", url: "https://app.netlify.com/user/password/reset", check: "skip" },
+  { name: "Vercel", url: "https://vercel.com/password/reset", check: "skip" },
+  { name: "Heroku", url: "https://id.heroku.com/password/reset", check: "skip" },
+  { name: "DigitalOcean", url: "https://cloud.digitalocean.com/password/reset", check: "skip" },
+  { name: "Linode", url: "https://login.linode.com/password/reset", check: "skip" },
+  { name: "Cloudflare", url: "https://dash.cloudflare.com/password/reset", check: "skip" },
+  { name: "Namecheap", url: "https://namecheap.com/password/reset", check: "skip" },
+  { name: "GoDaddy", url: "https://godaddy.com/password/reset", check: "skip" },
+  { name: "Cloudinary", url: "https://cloudinary.com/password/reset", check: "skip" },
+  { name: "Firebase", url: "https://console.firebase.google.com/password/reset", check: "skip" },
+  { name: "Supabase", url: "https://supabase.com/password/reset", check: "skip" },
+  { name: "PlanetScale", url: "https://planetscale.com/password/reset", check: "skip" },
+  { name: "Railway", url: "https://railway.app/password/reset", check: "skip" },
+  { name: "Render", url: "https://render.com/password/reset", check: "skip" },
+  { name: "Fly.io", url: "https://fly.io/password/reset", check: "skip" },
+
+  // Bancos & Fintech (Brasil)
+  { name: "Nubank", url: "https://nubank.com.br/recuperar-senha", check: "skip" },
+  { name: "Inter", url: "https://inter.co/recuperar-senha", check: "skip" },
+  { name: "C6 Bank", url: "https://c6bank.com.br/recuperar-senha", check: "skip" },
+  { name: "Neon", url: "https://neon.com.br/recuperar-senha", check: "skip" },
+  { name: "Next", url: "https://next.me/recuperar-senha", check: "skip" },
+  { name: "PicPay", url: "https://picpay.com/recuperar-senha", check: "skip" },
+  { name: "Mercado Pago", url: "https://mercadopago.com.br/recuperar-senha", check: "skip" },
+  { name: "RecargaPay", url: "https://recargapay.com.br/recuperar-senha", check: "skip" },
+  { name: "99Pay", url: "https://99pay.com.br/recuperar-senha", check: "skip" },
+  { name: "Itaú", url: "https://itau.com.br/recuperar-senha", check: "skip" },
+  { name: "Bradesco", url: "https://bradesco.com.br/recuperar-senha", check: "skip" },
+  { name: "Santander", url: "https://santander.com.br/recuperar-senha", check: "skip" },
+  { name: "Banco do Brasil", url: "https://bb.com.br/recuperar-senha", check: "skip" },
+  { name: "Caixa", url: "https://caixa.gov.br/recuperar-senha", check: "skip" },
+  { name: "BTG Pactual", url: "https://btgpactual.com/recuperar-senha", check: "skip" },
+  { name: "XP Investimentos", url: "https://xpi.com.br/recuperar-senha", check: "skip" },
+  { name: "Rico", url: "https://rico.com.vc/recuperar-senha", check: "skip" },
+  { name: "Clear", url: "https://clear.com.br/recuperar-senha", check: "skip" },
+  { name: "Easynvest", url: "https://easynvest.com.br/recuperar-senha", check: "skip" },
+  { name: "Modalmais", url: "https://modalmais.com.br/recuperar-senha", check: "skip" },
+
+  // Redes Sociais com Login por SMS
+  { name: "Tinder", url: "https://tinder.com/login", check: "skip" },
+  { name: "Bumble", url: "https://bumble.com/login", check: "skip" },
+  { name: "Hinge", url: "https://hinge.co/login", check: "skip" },
+  { name: "Happn", url: "https://happn.com/login", check: "skip" },
+  { name: "Grindr", url: "https://grindr.com/login", check: "skip" },
+  { name: "OkCupid", url: "https://okcupid.com/login", check: "skip" },
+  { name: "Match.com", url: "https://match.com/login", check: "skip" },
+  { name: "Plenty of Fish", url: "https://pof.com/login", check: "skip" },
+
+  // Serviços de Entrega & Transporte
+  { name: "iFood", url: "https://ifood.com.br/recuperar-senha", check: "skip" },
+  { name: "Rappi", url: "https://rappi.com.br/recuperar-senha", check: "skip" },
+  { name: "Uber", url: "https://uber.com/password/reset", check: "skip" },
+  { name: "99", url: "https://99app.com/recuperar-senha", check: "skip" },
+  { name: "Cabify", url: "https://cabify.com/recuperar-senha", check: "skip" },
+  { name: "Loggi", url: "https://loggi.com/recuperar-senha", check: "skip" },
+  { name: "James", url: "https://james.com.br/recuperar-senha", check: "skip" },
+  { name: "Zoom", url: "https://zoom.us/forgot_password", check: "skip" },
+  { name: "Microsoft Teams", url: "https://teams.microsoft.com/password/reset", check: "skip" },
+  { name: "Slack", url: "https://slack.com/password/reset", check: "skip" },
+  { name: "Notion", url: "https://notion.so/password/reset", check: "skip" },
+  { name: "Figma", url: "https://figma.com/password/reset", check: "skip" },
+  { name: "Canva", url: "https://canva.com/password/reset", check: "skip" },
+  { name: "Miro", url: "https://miro.com/password/reset", check: "skip" },
+  { name: "Trello", url: "https://trello.com/password/reset", check: "skip" },
+  { name: "Asana", url: "https://asana.com/password/reset", check: "skip" },
+  { name: "Jira", url: "https://id.atlassian.com/password/reset", check: "skip" },
+  { name: "Confluence", url: "https://id.atlassian.com/password/reset", check: "skip" },
+  { name: "Bitbucket", url: "https://bitbucket.org/account/password/reset", check: "skip" },
+  { name: "Jenkins", url: "https://jenkins.io/password/reset", check: "skip" },
+  { name: "CircleCI", url: "https://circleci.com/password/reset", check: "skip" },
+  { name: "Travis CI", url: "https://travis-ci.com/password/reset", check: "skip" },
+  { name: "GitHub Actions", url: "https://github.com/password_reset", check: "skip" },
+  { name: "GitLab CI", url: "https://gitlab.com/users/password/new", check: "skip" },
+  { name: "Vercel", url: "https://vercel.com/password/reset", check: "skip" },
+  { name: "Netlify", url: "https://app.netlify.com/user/password/reset", check: "skip" },
+  { name: "AWS", url: "https://aws.amazon.com/password/reset", check: "skip" },
+  { name: "Google Cloud", url: "https://cloud.google.com/password/reset", check: "skip" },
+  { name: "Azure", url: "https://azure.microsoft.com/password/reset", check: "skip" },
 ];
 
 const EMAIL_SITES = [
+  // Gravatar / Avatar público
   { name: "Gravatar", url: "https://en.gravatar.com/{email}", check: "404", format: "md5" },
+  { name: "Libravatar", url: "https://seccdn.libravatar.org/avatar/{email}", check: "404", format: "md5" },
+
+  // Desenvolvimento & Código
   { name: "GitHub", url: "https://github.com/{email}", check: "skip" },
   { name: "GitLab", url: "https://gitlab.com/{email}", check: "skip" },
+  { name: "Bitbucket", url: "https://bitbucket.org/{email}", check: "skip" },
+  { name: "SourceForge", url: "https://sourceforge.net/u/{email}", check: "skip" },
+  { name: "Stack Overflow", url: "https://stackoverflow.com/users/{email}", check: "skip" },
+  { name: "Stack Exchange", url: "https://stackexchange.com/users/{email}", check: "skip" },
+  { name: "Dev.to", url: "https://dev.to/{email}", check: "skip" },
+  { name: "Hashnode", url: "https://hashnode.com/@{email}", check: "skip" },
+  { name: "Product Hunt", url: "https://producthunt.com/@{email}", check: "skip" },
+  { name: "Hacker News", url: "https://news.ycombinator.com/user?id={email}", check: "skip" },
+  { name: "CodePen", url: "https://codepen.io/{email}", check: "skip" },
+  { name: "JSFiddle", url: "https://jsfiddle.net/user/{email}", check: "skip" },
+  { name: "Replit", url: "https://replit.com/@{email}", check: "skip" },
+  { name: "CodeSandbox", url: "https://codesandbox.io/u/{email}", check: "skip" },
+  { name: "Vercel", url: "https://vercel.com/{email}", check: "skip" },
+  { name: "Netlify", url: "https://app.netlify.com/teams/{email}", check: "skip" },
+  { name: "Heroku", url: "https://dashboard.heroku.com/apps/{email}", check: "skip" },
+  { name: "Docker Hub", url: "https://hub.docker.com/u/{email}", check: "skip" },
+  { name: "npm", url: "https://www.npmjs.com/~{email}", check: "skip" },
+  { name: "PyPI", url: "https://pypi.org/user/{email}", check: "skip" },
+  { name: "Crates.io", url: "https://crates.io/users/{email}", check: "skip" },
+  { name: "Packagist", url: "https://packagist.org/users/{email}", check: "skip" },
+  { name: "RubyGems", url: "https://rubygems.org/profiles/{email}", check: "skip" },
+  { name: "CocoaPods", url: "https://cocoapods.org/users/{email}", check: "skip" },
+
+  // Redes Sociais Principais
   { name: "Facebook", url: "https://facebook.com/login/identify?ctx=recover", check: "skip" },
   { name: "Instagram", url: "https://instagram.com/accounts/password/reset", check: "skip" },
   { name: "Twitter/X", url: "https://twitter.com/account/begin_password_reset", check: "skip" },
   { name: "LinkedIn", url: "https://linkedin.com/uas/request-password-reset", check: "skip" },
-  { name: "Google", url: "https://accounts.google.com/signin/recovery", check: "skip" },
-  { name: "Microsoft", url: "https://account.live.com/password/reset", check: "skip" },
+  { name: "Reddit", url: "https://reddit.com/password/reset", check: "skip" },
+  { name: "YouTube", url: "https://youtube.com/account/recovery", check: "skip" },
+  { name: "TikTok", url: "https://tiktok.com/password/reset", check: "skip" },
   { name: "Snapchat", url: "https://accounts.snapchat.com/accounts/password_reset", check: "skip" },
   { name: "Pinterest", url: "https://pinterest.com/password/reset/", check: "skip" },
-  { name: "Spotify", url: "https://spotify.com/account/password-reset", check: "skip" },
+  { name: "Tumblr", url: "https://tumblr.com/password/reset", check: "skip" },
+  { name: "Mastodon", url: "https://mastodon.social/auth/password/new", check: "skip" },
+  { name: "Bluesky", url: "https://bsky.app/password/reset", check: "skip" },
+  { name: "Threads", url: "https://threads.net/password/reset", check: "skip" },
+  { name: "VK", url: "https://vk.com/restore", check: "skip" },
+  { name: "OK.ru", url: "https://ok.ru/recover", check: "skip" },
+
+  // Google / Microsoft / Apple
+  { name: "Google", url: "https://accounts.google.com/signin/recovery", check: "skip" },
+  { name: "Microsoft", url: "https://account.live.com/password/reset", check: "skip" },
+  { name: "Apple ID", url: "https://iforgot.apple.com", check: "skip" },
+  { name: "Yahoo", url: "https://login.yahoo.com/forgot", check: "skip" },
+  { name: "AOL", url: "https://login.aol.com/forgot", check: "skip" },
+  { name: "ProtonMail", url: "https://account.proton.me/password/reset", check: "skip" },
+  { name: "Tutanota", url: "https://tutanota.com/password/reset", check: "skip" },
+  { name: "Zoho Mail", url: "https://accounts.zoho.com/password/reset", check: "skip" },
+  { name: "GMX", url: "https://gmx.com/password/reset", check: "skip" },
+  { name: "Mail.com", url: "https://mail.com/password/reset", check: "skip" },
+  { name: "Yandex", url: "https://passport.yandex.com/password/reset", check: "skip" },
+  { name: "Mail.ru", url: "https://mail.ru/password/reset", check: "skip" },
+  { name: "Rambler", url: "https://rambler.ru/password/reset", check: "skip" },
+
+  // Streaming & Entretenimento
   { name: "Netflix", url: "https://netflix.com/loginhelp", check: "skip" },
+  { name: "Spotify", url: "https://spotify.com/account/password-reset", check: "skip" },
+  { name: "Twitch", url: "https://twitch.tv/password/reset", check: "skip" },
+  { name: "YouTube", url: "https://youtube.com/account/recovery", check: "skip" },
+  { name: "Disney+", url: "https://disneyplus.com/password/reset", check: "skip" },
+  { name: "HBO Max", url: "https://hbomax.com/password/reset", check: "skip" },
+  { name: "Amazon Prime", url: "https://amazon.com/ap/forgotpassword", check: "skip" },
+  { name: "Apple TV+", url: "https://tv.apple.com/password/reset", check: "skip" },
+  { name: "Paramount+", url: "https://paramountplus.com/password/reset", check: "skip" },
+  { name: "Peacock", url: "https://peacocktv.com/password/reset", check: "skip" },
+  { name: "Crunchyroll", url: "https://crunchyroll.com/password/reset", check: "skip" },
+  { name: "Funimation", url: "https://funimation.com/password/reset", check: "skip" },
+  { name: "Deezer", url: "https://deezer.com/password/reset", check: "skip" },
+  { name: "Tidal", url: "https://tidal.com/password/reset", check: "skip" },
+  { name: "SoundCloud", url: "https://soundcloud.com/password/reset", check: "skip" },
+  { name: "Audible", url: "https://audible.com/password/reset", check: "skip" },
+  { name: "Kindle", url: "https://kindle.com/password/reset", check: "skip" },
+
+  // Gaming
   { name: "Steam", url: "https://store.steampowered.com/account/password", check: "skip" },
-  { name: "Adobe", url: "https://account.adobe.com/plans", check: "skip" },
+  { name: "Xbox", url: "https://xbox.com/password/reset", check: "skip" },
+  { name: "PlayStation", url: "https://psnprofiles.com/password/reset", check: "skip" },
+  { name: "Epic Games", url: "https://epicgames.com/id/password/reset", check: "skip" },
+  { name: "Battle.net", url: "https://battle.net/support/article/7643", check: "skip" },
+  { name: "Origin/EA", url: "https://ea.com/password/reset", check: "skip" },
+  { name: "Ubisoft", url: "https://account.ubisoft.com/password/reset", check: "skip" },
+  { name: "GOG", url: "https://gog.com/user/forgot_password", check: "skip" },
+  { name: "Itch.io", url: "https://itch.io/password/reset", check: "skip" },
+  { name: "GameJolt", url: "https://gamejolt.com/password/reset", check: "skip" },
+  { name: "Roblox", url: "https://roblox.com/password/reset", check: "skip" },
+  { name: "Minecraft", url: "https://minecraft.net/password/reset", check: "skip" },
+  { name: "Riot Games", url: "https://riotgames.com/password/reset", check: "skip" },
+  { name: "Blizzard", url: "https://battle.net/support/article/7643", check: "skip" },
+  { name: "Discord", url: "https://discord.com/forgot", check: "skip" },
+  { name: "Chess.com", url: "https://chess.com/password/reset", check: "skip" },
+  { name: "Lichess", url: "https://lichess.org/password/reset", check: "skip" },
+
+  // E-commerce & Marketplace
+  { name: "Amazon", url: "https://amazon.com/ap/forgotpassword", check: "skip" },
+  { name: "eBay", url: "https://signin.ebay.com/ws/eBayISAPI.dll?ForgotPassword", check: "skip" },
+  { name: "Mercado Livre", url: "https://mercadolivre.com.br/recuperar-senha", check: "skip" },
+  { name: "OLX", url: "https://olx.com.br/recuperar-senha", check: "skip" },
+  { name: "Etsy", url: "https://etsy.com/password/reset", check: "skip" },
+  { name: "AliExpress", url: "https://aliexpress.com/password/reset", check: "skip" },
+  { name: "Shopee", url: "https://shopee.com.br/password/reset", check: "skip" },
+  { name: "Magalu", url: "https://magazineluiza.com.br/password/reset", check: "skip" },
+  { name: "Americanas", url: "https://americanas.com.br/password/reset", check: "skip" },
+  { name: "Submarino", url: "https://submarino.com.br/password/reset", check: "skip" },
+  { name: "Shoptime", url: "https://shoptime.com.br/password/reset", check: "skip" },
+  { name: "Casas Bahia", url: "https://casasbahia.com.br/password/reset", check: "skip" },
+  { name: "Extra", url: "https://extra.com.br/password/reset", check: "skip" },
+  { name: "Ponto Frio", url: "https://pontofrio.com.br/password/reset", check: "skip" },
+  { name: "Depop", url: "https://depop.com/password/reset", check: "skip" },
+  { name: "Poshmark", url: "https://poshmark.com/password/reset", check: "skip" },
+  { name: "Vinted", url: "https://vinted.com/password/reset", check: "skip" },
+  { name: "Grailed", url: "https://grailed.com/password/reset", check: "skip" },
+  { name: "StockX", url: "https://stockx.com/password/reset", check: "skip" },
+  { name: "GOAT", url: "https://goat.com/password/reset", check: "skip" },
+
+  // Fintech & Bancos (Brasil)
+  { name: "Nubank", url: "https://nubank.com.br/recuperar-senha", check: "skip" },
+  { name: "Inter", url: "https://inter.co/recuperar-senha", check: "skip" },
+  { name: "C6 Bank", url: "https://c6bank.com.br/recuperar-senha", check: "skip" },
+  { name: "Neon", url: "https://neon.com.br/recuperar-senha", check: "skip" },
+  { name: "Next", url: "https://next.me/recuperar-senha", check: "skip" },
+  { name: "PicPay", url: "https://picpay.com/recuperar-senha", check: "skip" },
+  { name: "Mercado Pago", url: "https://mercadopago.com.br/recuperar-senha", check: "skip" },
+  { name: "RecargaPay", url: "https://recargapay.com.br/recuperar-senha", check: "skip" },
+  { name: "99Pay", url: "https://99pay.com.br/recuperar-senha", check: "skip" },
+  { name: "Itaú", url: "https://itau.com.br/recuperar-senha", check: "skip" },
+  { name: "Bradesco", url: "https://bradesco.com.br/recuperar-senha", check: "skip" },
+  { name: "Santander", url: "https://santander.com.br/recuperar-senha", check: "skip" },
+  { name: "Banco do Brasil", url: "https://bb.com.br/recuperar-senha", check: "skip" },
+  { name: "Caixa", url: "https://caixa.gov.br/recuperar-senha", check: "skip" },
+  { name: "BTG Pactual", url: "https://btgpactual.com/recuperar-senha", check: "skip" },
+  { name: "XP Investimentos", url: "https://xpi.com.br/recuperar-senha", check: "skip" },
+  { name: "Rico", url: "https://rico.com.vc/recuperar-senha", check: "skip" },
+  { name: "Clear", url: "https://clear.com.br/recuperar-senha", check: "skip" },
+  { name: "Easynvest", url: "https://easynvest.com.br/recuperar-senha", check: "skip" },
+  { name: "Modalmais", url: "https://modalmais.com.br/recuperar-senha", check: "skip" },
+  { name: "PayPal", url: "https://paypal.com/signin/forgot", check: "skip" },
+  { name: "Stripe", url: "https://dashboard.stripe.com/password/reset", check: "skip" },
+  { name: "PagSeguro", url: "https://pagseguro.uol.com.br/password/reset", check: "skip" },
+  { name: "Stone", url: "https://stone.com.br/password/reset", check: "skip" },
+  { name: "Cielo", url: "https://cielo.com.br/password/reset", check: "skip" },
+  { name: "Rede", url: "https://rede.com.br/password/reset", check: "skip" },
+
+  // Crypto & Web3
+  { name: "Binance", url: "https://binance.com/password/reset", check: "skip" },
+  { name: "Coinbase", url: "https://coinbase.com/password/reset", check: "skip" },
+  { name: "Kraken", url: "https://kraken.com/password/reset", check: "skip" },
+  { name: "Bybit", url: "https://bybit.com/password/reset", check: "skip" },
+  { name: "OKX", url: "https://okx.com/password/reset", check: "skip" },
+  { name: "KuCoin", url: "https://kucoin.com/password/reset", check: "skip" },
+  { name: "Gate.io", url: "https://gate.io/password/reset", check: "skip" },
+  { name: "MetaMask", url: "https://metamask.io/password/reset", check: "skip" },
+  { name: "Trust Wallet", url: "https://trustwallet.com/password/reset", check: "skip" },
+  { name: "OpenSea", url: "https://opensea.io/password/reset", check: "skip" },
+  { name: "Rarible", url: "https://rarible.com/password/reset", check: "skip" },
+  { name: "Foundation", url: "https://foundation.app/password/reset", check: "skip" },
+  { name: "Uniswap", url: "https://uniswap.org/password/reset", check: "skip" },
+
+  // Educação
+  { name: "Coursera", url: "https://coursera.org/password/reset", check: "skip" },
+  { name: "edX", url: "https://edx.org/password/reset", check: "skip" },
+  { name: "Udemy", url: "https://udemy.com/password/reset", check: "skip" },
+  { name: "Skillshare", url: "https://skillshare.com/password/reset", check: "skip" },
+  { name: "Khan Academy", url: "https://khanacademy.org/password/reset", check: "skip" },
+  { name: "Duolingo", url: "https://duolingo.com/password/reset", check: "skip" },
+  { name: "Codecademy", url: "https://codecademy.com/password/reset", check: "skip" },
+  { name: "freeCodeCamp", url: "https://freecodecamp.org/password/reset", check: "skip" },
+  { name: "LeetCode", url: "https://leetcode.com/password/reset", check: "skip" },
+  { name: "HackerRank", url: "https://hackerrank.com/password/reset", check: "skip" },
+  { name: "Codeforces", url: "https://codeforces.com/password/reset", check: "skip" },
+  { name: "AtCoder", url: "https://atcoder.jp/password/reset", check: "skip" },
+  { name: "Pluralsight", url: "https://pluralsight.com/password/reset", check: "skip" },
+  { name: "LinkedIn Learning", url: "https://linkedin.com/learning/password/reset", check: "skip" },
+
+  // Produtividade & SaaS
+  { name: "Notion", url: "https://notion.so/password/reset", check: "skip" },
+  { name: "Obsidian", url: "https://obsidian.md/password/reset", check: "skip" },
+  { name: "Roam Research", url: "https://roamresearch.com/password/reset", check: "skip" },
+  { name: "Logseq", url: "https://logseq.com/password/reset", check: "skip" },
+  { name: "Trello", url: "https://trello.com/password/reset", check: "skip" },
+  { name: "Asana", url: "https://asana.com/password/reset", check: "skip" },
+  { name: "Monday.com", url: "https://monday.com/password/reset", check: "skip" },
+  { name: "ClickUp", url: "https://clickup.com/password/reset", check: "skip" },
+  { name: "Jira", url: "https://id.atlassian.com/password/reset", check: "skip" },
+  { name: "Confluence", url: "https://id.atlassian.com/password/reset", check: "skip" },
+  { name: "Bitbucket", url: "https://bitbucket.org/account/password/reset", check: "skip" },
+  { name: "Slack", url: "https://slack.com/password/reset", check: "skip" },
+  { name: "Microsoft Teams", url: "https://teams.microsoft.com/password/reset", check: "skip" },
+  { name: "Zoom", url: "https://zoom.us/forgot_password", check: "skip" },
+  { name: "Google Meet", url: "https://meet.google.com/password/reset", check: "skip" },
+  { name: "Figma", url: "https://figma.com/password/reset", check: "skip" },
+  { name: "Canva", url: "https://canva.com/password/reset", check: "skip" },
+  { name: "Miro", url: "https://miro.com/password/reset", check: "skip" },
+  { name: "Airtable", url: "https://airtable.com/password/reset", check: "skip" },
+  { name: "Coda", url: "https://coda.io/password/reset", check: "skip" },
+  { name: "Notion", url: "https://notion.so/password/reset", check: "skip" },
+  { name: "GitHub", url: "https://github.com/password_reset", check: "skip" },
+  { name: "GitLab", url: "https://gitlab.com/users/password/new", check: "skip" },
+  { name: "Bitbucket", url: "https://bitbucket.org/account/password/reset", check: "skip" },
+  { name: "Vercel", url: "https://vercel.com/password/reset", check: "skip" },
+  { name: "Netlify", url: "https://app.netlify.com/user/password/reset", check: "skip" },
+  { name: "Cloudflare", url: "https://dash.cloudflare.com/password/reset", check: "skip" },
+  { name: "AWS", url: "https://aws.amazon.com/password/reset", check: "skip" },
+  { name: "Google Cloud", url: "https://cloud.google.com/password/reset", check: "skip" },
+  { name: "Azure", url: "https://azure.microsoft.com/password/reset", check: "skip" },
+  { name: "DigitalOcean", url: "https://cloud.digitalocean.com/password/reset", check: "skip" },
+  { name: "Linode", url: "https://login.linode.com/password/reset", check: "skip" },
+  { name: "Vultr", url: "https://vultr.com/password/reset", check: "skip" },
+  { name: "Heroku", url: "https://id.heroku.com/password/reset", check: "skip" },
+  { name: "Railway", url: "https://railway.app/password/reset", check: "skip" },
+  { name: "Render", url: "https://render.com/password/reset", check: "skip" },
+  { name: "Fly.io", url: "https://fly.io/password/reset", check: "skip" },
+  { name: "Supabase", url: "https://supabase.com/password/reset", check: "skip" },
+  { name: "PlanetScale", url: "https://planetscale.com/password/reset", check: "skip" },
+  { name: "MongoDB Atlas", url: "https://cloud.mongodb.com/password/reset", check: "skip" },
+  { name: "Redis Cloud", url: "https://redis.cloud/password/reset", check: "skip" },
+  { name: "Firebase", url: "https://console.firebase.google.com/password/reset", check: "skip" },
+
+  // Delivery & Transporte
+  { name: "iFood", url: "https://ifood.com.br/recuperar-senha", check: "skip" },
+  { name: "Rappi", url: "https://rappi.com.br/recuperar-senha", check: "skip" },
+  { name: "Uber", url: "https://uber.com/password/reset", check: "skip" },
+  { name: "99", url: "https://99app.com/recuperar-senha", check: "skip" },
+  { name: "Cabify", url: "https://cabify.com/recuperar-senha", check: "skip" },
+  { name: "Loggi", url: "https://loggi.com/recuperar-senha", check: "skip" },
+  { name: "James", url: "https://james.com.br/recuperar-senha", check: "skip" },
+  { name: "Correios", url: "https://correios.com.br/password/reset", check: "skip" },
+  { name: "Jadlog", url: "https://jadlog.com.br/password/reset", check: "skip" },
+
+  // Namoro & Social
+  { name: "Tinder", url: "https://tinder.com/login", check: "skip" },
+  { name: "Bumble", url: "https://bumble.com/login", check: "skip" },
+  { name: "Hinge", url: "https://hinge.co/login", check: "skip" },
+  { name: "Happn", url: "https://happn.com/login", check: "skip" },
+  { name: "Grindr", url: "https://grindr.com/login", check: "skip" },
+  { name: "OkCupid", url: "https://okcupid.com/login", check: "skip" },
+  { name: "Match.com", url: "https://match.com/login", check: "skip" },
+  { name: "Plenty of Fish", url: "https://pof.com/login", check: "skip" },
+  { name: "Badoo", url: "https://badoo.com/login", check: "skip" },
+  { name: "Inner Circle", url: "https://theinnercircle.co/login", check: "skip" },
+  { name: "Raya", url: "https://raya.app/login", check: "skip" },
+
+  // Design & Criativo
+  { name: "Behance", url: "https://behance.net/password/reset", check: "skip" },
+  { name: "Dribbble", url: "https://dribbble.com/password/reset", check: "skip" },
+  { name: "Figma", url: "https://figma.com/password/reset", check: "skip" },
+  { name: "Adobe", url: "https://account.adobe.com/password/reset", check: "skip" },
+  { name: "Canva", url: "https://canva.com/password/reset", check: "skip" },
+  { name: "Pinterest", url: "https://pinterest.com/password/reset/", check: "skip" },
+  { name: "500px", url: "https://500px.com/password/reset", check: "skip" },
+  { name: "Flickr", url: "https://flickr.com/password/reset", check: "skip" },
+  { name: "Unsplash", url: "https://unsplash.com/password/reset", check: "skip" },
+  { name: "ArtStation", url: "https://artstation.com/password/reset", check: "skip" },
+  { name: "DeviantArt", url: "https://deviantart.com/password/reset", check: "skip" },
+
+  // Outros
+  { name: "OpenSea", url: "https://opensea.io/password/reset", check: "skip" },
+  { name: "Patreon", url: "https://patreon.com/password/reset", check: "skip" },
+  { name: "Ko-fi", url: "https://ko-fi.com/password/reset", check: "skip" },
+  { name: "Buy Me a Coffee", url: "https://buymeacoffee.com/password/reset", check: "skip" },
+  { name: "Gumroad", url: "https://gumroad.com/password/reset", check: "skip" },
+  { name: "Lemon Squeezy", url: "https://lemonsqueezy.com/password/reset", check: "skip" },
+  { name: "Substack", url: "https://substack.com/password/reset", check: "skip" },
+  { name: "Ghost", url: "https://ghost.org/password/reset", check: "skip" },
+  { name: "Medium", url: "https://medium.com/password/reset", check: "skip" },
+  { name: "WordPress.com", url: "https://wordpress.com/password/reset", check: "skip" },
 ];
 
+// Configuração do Python para Windows
+function getPythonConfig() {
+  if (process.platform !== "win32") return { python: "python3", env: process.env };
+  return {
+    python: `C:\\Users\\Administrator\\AppData\\Local\\Python\\bin\\python.exe`,
+    env: { ...process.env, PYTHONPATH: `C:\\Users\\Administrator\\AppData\\Local\\Python\\pythoncore-3.15-64\\Lib\\site-packages` }
+  };
+}
+
 function checkPythonTool(tool) {
-  try { execSync(`${tool} --version`, { stdio: "ignore" }); return true; } catch (e) { return false; }
+  try {
+    const { python, env } = getPythonConfig();
+    execSync(`"${python}" -m ${tool} --version`, { stdio: "ignore", env });
+    return true;
+  } catch (e) { return false; }
+}
+
+async function runPythonTool(tool, args, options = {}) {
+  const { timeout = 180000, maxBuffer = 1024 * 1024 * 50 } = options;
+  const { python, env } = getPythonConfig();
+  const cmd = `"${python}" -m ${tool} ${args.join(" ")}`;
+  return execSync(cmd, { timeout, encoding: "utf8", maxBuffer, env });
 }
 
 async function runMaigret(username, options = {}) {
-  const { timeout = 180000 } = options;
+  const { timeout = 180000, top = 100 } = options;
   const outputDir = `maigret_${username}_${Date.now()}`;
   try {
+    // Maigret v0.6+ usa --json {simple|ndjson} para formato, --folderoutput para pasta
     const args = [
-      username, "--json", `${outputDir}/report.json`, "--pdf", `${outputDir}/report.pdf`,
-      "--html", `${outputDir}/report.html`, "--txt", `${outputDir}/report.txt`,
-      "--csv", `${outputDir}/report.csv`, "--timeout", "30", "--no-color", "--no-progressbar",
+      username,
+      "--json", "simple",
       "--folderoutput", outputDir,
+      "--timeout", "30",
+      "--no-color",
+      "--no-progressbar",
+      "--top", top.toString(),
     ];
-    if (options.top) args.push("--top", options.top.toString());
-    execSync(`maigret ${args.join(" ")}`, { timeout, encoding: "utf8", maxBuffer: 1024 * 1024 * 50 });
+    // Flags para gerar relatórios (formato simples)
+    args.push("--pdf", "--html", "--txt", "--csv");
+    await runPythonTool("maigret", args, { timeout });
     const files = { json: null, pdf: null, html: null, txt: null, csv: null, screenshots: [] };
     if (fs.existsSync(outputDir)) {
       const items = fs.readdirSync(outputDir, { withFileTypes: true });
@@ -132,7 +699,8 @@ async function runMaigret(username, options = {}) {
 async function runSherlock(username, options = {}) {
   const { timeout = 120000 } = options;
   try {
-    execSync(`sherlock "${username}" --json sherlock_result.json --timeout 30`, { timeout, encoding: "utf8", maxBuffer: 1024 * 1024 * 10 });
+    // Sherlock não precisa de pandas se usarmos --no-pandas
+    await runPythonTool("sherlock", [username, "--json", "sherlock_result.json", "--timeout", "30", "--no-pandas"], { timeout });
     if (fs.existsSync("sherlock_result.json")) {
       const data = JSON.parse(fs.readFileSync("sherlock_result.json", "utf8"));
       fs.unlinkSync("sherlock_result.json");
@@ -202,7 +770,14 @@ async function sendMaigretFiles(msg, files, username) {
 
 // ==================== PHONE OSINT (Busca contas) ====================
 async function manualPhoneSearch(phoneNumber) {
-  const phone = PhoneNumber.parsePhoneNumberFromString(phoneNumber);
+  // Sanitiza o número
+  const cleanNumber = phoneNumber.trim().replace(/[^\d+]/g, "");
+  // Tenta parsear com país padrão BR
+  let phone = PhoneNumber.parsePhoneNumberFromString(cleanNumber, "BR");
+  if (!phone || !phone.isValid()) {
+    // Tenta sem país padrão
+    phone = PhoneNumber.parsePhoneNumberFromString(cleanNumber);
+  }
   if (!phone || !phone.isValid()) return { valid: false, error: "Número inválido" };
   const e164 = phone.format("E.164"); const e164NoPlus = e164.replace("+", "");
   const results = { found: [], notFound: [], errors: [] };
@@ -215,7 +790,7 @@ async function manualPhoneSearch(phoneNumber) {
   } catch (e) { results.errors.push({ site: "WhatsApp", error: e.message }); }
   if (checkPythonTool("phoneinfoga")) {
     try {
-      const piResult = JSON.parse(execSync(`phoneinfoga scan -n "${e164}" --json`, { timeout: 60000, encoding: "utf8", maxBuffer: 1024 * 1024 * 5 }));
+      const piResult = JSON.parse(await runPythonTool("phoneinfoga", ["scan", "-n", e164, "--json"], { timeout: 60000 }));
       if (piResult.sources) for (const s of piResult.sources) results.found.push({ site: `PhoneInfoga: ${s.name}`, url: s.url, info: s.raw });
     } catch (e) { results.errors.push({ site: "PhoneInfoga", error: e.message }); }
   }
@@ -228,10 +803,10 @@ async function manualPhoneSearch(phoneNumber) {
     } catch (e) { results.errors.push({ site: site.name, error: e.message }); }
   }
   const typeNames = { FIXED_LINE: "Fixo", MOBILE: "Celular", FIXED_LINE_OR_MOBILE: "Fixo ou Celular", TOLL_FREE: "0800/Gratuito", PREMIUM_RATE: "Premium", SHARED_COST: "Custo compartilhado", VOIP: "VoIP", PERSONAL_NUMBER: "Número pessoal", PAGER: "Pager", UAN: "UAN", VOICEMAIL: "Voicemail", UNKNOWN: "Desconhecido" };
-  const type = PhoneNumber.getNumberType(phone) || "DESCONHECIDO";
+  const type = phone.getType ? phone.getType() : "DESCONHECIDO";
   return {
-    valid: true, phone: e164, country: phone.getCountry(), type: typeNames[type] || type,
-    carrier: phone.getCarrierCode() || "Não identificado", timezone: phone.getTimezone() || [],
+    valid: true, phone: e164, country: phone.country, type: typeNames[type] || type,
+    carrier: "Não identificado", timezone: [],
     formatted: { international: phone.formatInternational(), national: phone.formatNational(), e164: phone.format("E.164"), rfc3966: phone.format("RFC3966") },
     searchResults: results,
   };
@@ -285,9 +860,9 @@ async function manualEmailSearch(email) {
       else results.notFound.push({ site: `${site.name} (recovery)`, url: site.url });
     } catch (e) { results.errors.push({ site: site.name, error: e.message }); }
   }
-  if (checkPythonTool("social-analyzer")) {
+  if (checkPythonTool("social_analyzer")) {
     try {
-      const data = JSON.parse(execSync(`social-analyzer --email "${email}" --json`, { timeout: 120000, encoding: "utf8", maxBuffer: 1024 * 1024 * 10 }));
+      const data = JSON.parse(await runPythonTool("social_analyzer", ["--email", email, "--json"], { timeout: 120000 }));
       if (data.profiles) for (const p of data.profiles) results.found.push({ site: `Social-Analyzer: ${p.name}`, url: p.url, note: p.metadata });
     } catch (e) { results.errors.push({ site: "Social-Analyzer", error: e.message }); }
   }
@@ -397,11 +972,13 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
     if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}phone <numero>\nEx: ${prefix}phone +5511999999999`);
     const phoneNumber = args.join(" ");
     log.cmd(msg.from, `phone ${phoneNumber}`);
+    log.debug(`Phone input: "${phoneNumber}"`);
     await reactAndReply(msg, "📞", `Buscando contas para *${phoneNumber}*...`);
     try {
       const info = await manualPhoneSearch(phoneNumber);
+      log.debug(`Phone result: valid=${info.valid}`);
       return reactAndReply(msg, info.valid ? "✅" : "❌", formatPhoneResults(info));
-    } catch (e) { log.error("Erro Phone OSINT:", e.message); return reactAndReply(msg, "❌", `Erro: ${e.message}`); }
+    } catch (e) { log.error("Erro Phone OSINT:", e.message, e.stack); return reactAndReply(msg, "❌", `Erro: ${e.message}`); }
   });
 
   // /email (busca contas por email)
