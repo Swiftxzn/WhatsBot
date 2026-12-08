@@ -732,35 +732,44 @@ async function manualSearch(username, sites) {
 function formatResults(username, results, toolName) {
   const { found = [], notFound = [], errors = [] } = results;
   const total = found.length + notFound.length + errors.length;
-  let text = `🔍 *${toolName} - Resultados para: @${username}*\n\n`;
+  let text = `*RESULTADO DA BUSCA*
+_Ferramenta: ${toolName}_
+_Perfil pesquisado: @${username}_
+`;
   if (found.length > 0) {
-    text += `✅ *Encontrados (${found.length}):*\n`;
-    found.slice(0, 20).forEach((r, i) => { text += `${i + 1}. ${r.site} - ${r.url}\n`; });
-    if (found.length > 20) text += `... e mais ${found.length - 20} resultados\n`; text += "\n";
+    text += `\n> *PERFIS ENCONTRADOS (${found.length})*\n\n`;
+    found.slice(0, 20).forEach((r) => {
+      text += `• *${r.site}*\n  ${r.url}\n`;
+    });
+    if (found.length > 20) text += `• E mais ${found.length - 20} resultados\n`;
   }
   if (notFound.length > 0 && found.length === 0) {
-    text += `❌ *Não encontrados em ${notFound.length} sites*\n`;
-    notFound.slice(0, 10).forEach(r => { text += `• ${r.site}\n`; });
-    if (notFound.length > 10) text += `... e mais ${notFound.length - 10}\n`; text += "\n";
+    text += `\n> *NENHUM PERFIL IDENTIFICADO*\n\n`;
+    notFound.slice(0, 10).forEach((r) => {
+      text += `• ${r.site}\n`;
+    });
+    if (notFound.length > 10) text += `• E mais ${notFound.length - 10} sites\n`;
   }
-  if (errors.length > 0) { text += `⚠️ *Erros (${errors.length}):* Sites que não puderam ser verificados\n\n`; }
-  text += `📊 Total verificado: ${total} sites\n⏱️ ${new Date().toLocaleTimeString("pt-BR")}`;
+  if (errors.length > 0) {
+    text += `\n> *VERIFICAÇÕES INCOMPLETAS*\n\n${errors.length} site(s) não puderam ser consultados.`;
+  }
+  text += `\n\n──────────────\nVerificações concluídas: ${total}\nHorário: ${new Date().toLocaleTimeString("pt-BR")}`;
   return text;
 }
 
 async function sendMaigretFiles(msg, files, username) {
   const { MessageMedia } = require("whatsapp-web.js");
   try {
-    if (files.pdf && fs.existsSync(files.pdf)) { await msg.reply(MessageMedia.fromFilePath(files.pdf), undefined, { caption: `📄 *Relatório Maigret - PDF*\n👤 @${username}` }); }
-    if (files.html && fs.existsSync(files.html)) { await msg.reply(MessageMedia.fromFilePath(files.html), undefined, { caption: `🌐 *Relatório Maigret - HTML*\n👤 @${username}` }); }
-    if (files.txt && fs.existsSync(files.txt)) { await msg.reply(MessageMedia.fromFilePath(files.txt), undefined, { caption: `📝 *Relatório Maigret - TXT*\n👤 @${username}` }); }
-    if (files.csv && fs.existsSync(files.csv)) { await msg.reply(MessageMedia.fromFilePath(files.csv), undefined, { caption: `📊 *Dados Maigret - CSV*\n👤 @${username}` }); }
-    if (files.json && fs.existsSync(files.json)) { await msg.reply(MessageMedia.fromFilePath(files.json), undefined, { caption: `🔧 *Dados Maigret - JSON*\n👤 @${username}` }); }
+    if (files.pdf && fs.existsSync(files.pdf)) { await msg.reply(MessageMedia.fromFilePath(files.pdf), undefined, { caption: `*Relatório Maigret — PDF*\nPerfil: @${username}` }); }
+    if (files.html && fs.existsSync(files.html)) { await msg.reply(MessageMedia.fromFilePath(files.html), undefined, { caption: `*Relatório Maigret — HTML*\nPerfil: @${username}` }); }
+    if (files.txt && fs.existsSync(files.txt)) { await msg.reply(MessageMedia.fromFilePath(files.txt), undefined, { caption: `*Relatório Maigret — TXT*\nPerfil: @${username}` }); }
+    if (files.csv && fs.existsSync(files.csv)) { await msg.reply(MessageMedia.fromFilePath(files.csv), undefined, { caption: `*Dados Maigret — CSV*\nPerfil: @${username}` }); }
+    if (files.json && fs.existsSync(files.json)) { await msg.reply(MessageMedia.fromFilePath(files.json), undefined, { caption: `*Dados Maigret — JSON*\nPerfil: @${username}` }); }
     if (files.screenshots && files.screenshots.length > 0) {
       const maxScreens = 10;
       for (let i = 0; i < Math.min(files.screenshots.length, maxScreens); i++) {
         if (fs.existsSync(files.screenshots[i])) {
-          await msg.reply(MessageMedia.fromFilePath(files.screenshots[i]), undefined, { caption: `📸 *Screenshot ${i + 1}*\n👤 @${username}` });
+          await msg.reply(MessageMedia.fromFilePath(files.screenshots[i]), undefined, { caption: `*Captura de tela ${i + 1}*\nPerfil: @${username}` });
         }
       }
       if (files.screenshots.length > maxScreens) await require("./utils/logger").info(`... mais ${files.screenshots.length - maxScreens} screenshots`);
@@ -871,52 +880,73 @@ async function manualEmailSearch(email) {
 }
 
 function formatPhoneResults(phoneInfo) {
-  if (!phoneInfo.valid) return `❌ *Telefone Inválido*\n\n${phoneInfo.error}`;
+  if (!phoneInfo.valid) return `*NÚMERO INVÁLIDO*\n\n${phoneInfo.error}`;
   const { searchResults, ...info } = phoneInfo; const { found = [], notFound = [], errors = [] } = searchResults;
-  const typeEmoji = { "Celular": "📱", "Fixo": "☎️", "VoIP": "🌐", "0800/Gratuito": "🆓", "Premium": "💎", "Desconhecido": "❓" };
-  const emoji = typeEmoji[info.type] || "📞";
-  let text = `${emoji} *OSINT Telefone - Busca de Contas*\n\n📞 *Número:* ${info.formatted.international}\n📍 *País:* ${info.country} (${info.type})\n🏢 *Operadora:* ${info.carrier}\n\n`;
+  let text = `*BUSCA POR TELEFONE*
+
+Número: ${info.formatted.international}
+País: ${info.country || "Não identificado"}
+Tipo: ${info.type}
+Operadora: ${info.carrier}
+`;
   if (found.length > 0) {
-    text += `✅ *Possíveis contas/encontrados (${found.length}):*\n`;
-    found.slice(0, 15).forEach((r, i) => { text += `${i + 1}. ${r.site}${r.url ? ` - ${r.url}` : ""}${r.note ? ` (${r.note})` : ""}\n`; });
-    if (found.length > 15) text += `... e mais ${found.length - 15}\n`; text += "\n";
+    text += `\n> *POSSÍVEIS CONTAS (${found.length})*\n\n`;
+    found.slice(0, 15).forEach((r) => {
+      text += `• *${r.site}*${r.note ? ` — ${r.note}` : ""}\n${r.url ? `  ${r.url}\n` : ""}`;
+    });
+    if (found.length > 15) text += `• E mais ${found.length - 15} resultados\n`;
   }
-  if (notFound.length > 0 && found.length === 0) text += `❌ *Sem contas confirmadas em ${notFound.length} sites*\n_Nota: A maioria dos sites não expõe busca por telefone por privacidade_\n\n`;
-  if (errors.length > 0) text += `⚠️ *Erros (${errors.length})*\n\n`;
-  text += `🔗 *Links diretos:*\n• WhatsApp: https://wa.me/${info.formatted.e164.replace("+", "")}\n• Telegram: https://t.me/${info.formatted.e164.replace("+", "")}\n\n`;
-  text += `💡 *Dica:* Use PhoneInfoga para busca profunda:\n\`docker run -p 8080:8080 phoneinfoga/phoneinfoga\``;
+  if (notFound.length > 0 && found.length === 0) {
+    text += `\n> *NENHUMA CONTA IDENTIFICADA*\n\nMuitos serviços não permitem confirmar contas por telefone.`;
+  }
+  if (errors.length > 0) text += `\n\n${errors.length} verificação(ões) não puderam ser concluídas.`;
+  text += `\n\n> *LINKS RELACIONADOS*\n\n• WhatsApp: https://wa.me/${info.formatted.e164.replace("+", "")}\n• Telegram: https://t.me/${info.formatted.e164.replace("+", "")}`;
+  text += `\n\n_Pesquisas desse tipo podem retornar resultados incompletos._`;
   return text;
 }
 
 function formatEmailResults(emailInfo) {
-  if (!emailInfo.valid) return `❌ *Email Inválido*\n\n${emailInfo.error}`;
+  if (!emailInfo.valid) return `*E-MAIL INVÁLIDO*\n\n${emailInfo.error}`;
   const { searchResults, ...info } = emailInfo; const { found = [], notFound = [], errors = [] } = searchResults;
-  let text = `📧 *OSINT Email - Busca de Contas*\n\n✉️ *Email:* \`${info.email}\`\n🔧 *Domínio:* ${info.domain}\n`;
-  if (info.hasPlus) text += `➕ *Subaddressing:* \`${info.baseEmail}\`\n\n`;
+  let text = `*BUSCA POR E-MAIL*
+
+Endereço: \`${info.email}\`
+Domínio: ${info.domain}
+`;
+  if (info.hasPlus) text += `Endereço-base: \`${info.baseEmail}\`\n`;
   if (found.length > 0) {
-    text += `✅ *Contas/Vazamentos encontrados (${found.length}):*\n`;
-    found.slice(0, 15).forEach((r, i) => { text += `${i + 1}. ${r.site}${r.url ? ` - ${r.url}` : ""}${r.note ? ` (${r.note})` : ""}\n`; });
-    if (found.length > 15) text += `... e mais ${found.length - 15}\n`; text += "\n";
+    text += `\n> *CONTAS OU REGISTROS IDENTIFICADOS (${found.length})*\n\n`;
+    found.slice(0, 15).forEach((r) => {
+      text += `• *${r.site}*${r.note ? ` — ${r.note}` : ""}\n${r.url ? `  ${r.url}\n` : ""}`;
+    });
+    if (found.length > 15) text += `• E mais ${found.length - 15} resultados\n`;
   }
-  if (notFound.length > 0 && found.length === 0) text += `ℹ️ *Nenhum vazamento/avatar público encontrado*\n_Isso é bom! Significa que o email não está em bases públicas_\n\n`;
-  if (errors.length > 0) text += `⚠️ *Erros (${errors.length})*\n\n`;
-  text += `💡 *Ferramentas recomendadas:*\n• Social-Analyzer: \`pip3 install social-analyzer\`\n• Holehe: \`pip3 install holehe\` (busca email em 120+ sites)\n• HaveIBeenPwned: https://haveibeenpwned.com\n`;
+  if (notFound.length > 0 && found.length === 0) {
+    text += `\n> *NENHUM REGISTRO PÚBLICO IDENTIFICADO*\n\nIsso não garante que o endereço esteja ausente de bases privadas ou não consultadas.`;
+  }
+  if (errors.length > 0) text += `\n\n${errors.length} verificação(ões) não puderam ser concluídas.`;
+  text += `\n\n_Os resultados são indicativos e podem estar incompletos._`;
   return text;
 }
 
-module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwner, saveConfig }) => {
+module.exports = (client, { prefix, owner, reactAndReply, isCommand, isOwner }) => {
   const hasMaigret = checkPythonTool("maigret");
   const hasSherlock = checkPythonTool("sherlock");
-  log.info(`OSINT: Maigret ${hasMaigret ? "✅" : "❌"}, Sherlock ${hasSherlock ? "✅" : "❌"}`);
+  log.info(
+    "Recursos OSINT inicializados.",
+    `Maigret=${hasMaigret ? "disponível" : "indisponível"}`,
+    `Sherlock=${hasSherlock ? "disponível" : "indisponível"}`,
+  );
 
   // /maigret
   client.on("message", async (msg) => {
     if (!isCommand(msg, "maigret")) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}maigret <username>\nExemplo: ${prefix}maigret swiftxzn`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe o nome de usuário.\n\nExemplo: *${prefix}maigret swiftxzn*`);
     const username = args[0].replace("@", "");
-    log.cmd(msg.from, `maigret ${username}`);
-    await reactAndReply(msg, "🔍", `Buscando *@${username}* com Maigret...\n⏳ 2-3 min.\n📄 Gerando PDF, HTML, JSON, screenshots...`);
+    log.cmd(msg.from, "maigret");
+    log.debug("Maigret: pesquisa iniciada.");
+    await reactAndReply(msg, "🔍", `A pesquisa por *@${username}* foi iniciada com o Maigret.\n\nA análise pode levar de 2 a 3 minutos. Relatórios adicionais serão enviados quando estiverem prontos.`);
     try {
       let results;
       if (hasMaigret) {
@@ -930,84 +960,87 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
       }
       if (!results) throw new Error("Nenhum resultado");
       return reactAndReply(msg, "✅", formatResults(username, results, "Maigret"));
-    } catch (e) { log.error("Erro Maigret:", e.message); return reactAndReply(msg, "❌", `Erro: ${e.message}\n\nDica: pip3 install maigret`); }
+    } catch (e) { log.error("Erro Maigret:", e.message); return reactAndReply(msg, "❌", `Não foi possível concluir a pesquisa com o Maigret.\n\nVerifique se a ferramenta está instalada: \`pip3 install maigret\`.`); }
   });
 
   // /sherlock
   client.on("message", async (msg) => {
     if (!isCommand(msg, "sherlock")) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}sherlock <username>\nExemplo: ${prefix}sherlock swiftxzn`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe o nome de usuário.\n\nExemplo: *${prefix}sherlock swiftxzn*`);
     const username = args[0].replace("@", "");
-    log.cmd(msg.from, `sherlock ${username}`);
-    await reactAndReply(msg, "🕵️", `Buscando *@${username}* com Sherlock...\n⏳ 1-2 min.`);
+    log.cmd(msg.from, "sherlock");
+    log.debug("Sherlock: pesquisa iniciada.");
+    await reactAndReply(msg, "🔍", `A pesquisa por *@${username}* foi iniciada com o Sherlock.\n\nA análise pode levar de 1 a 2 minutos.`);
     try {
       let results;
       if (hasSherlock) results = await runSherlock(username);
       else { const sites = [...DEFAULT_SITES, ...loadCustomSites()]; results = await manualSearch(username, sites); }
       if (!results) throw new Error("Nenhum resultado");
       return reactAndReply(msg, "✅", formatResults(username, results, "Sherlock"));
-    } catch (e) { log.error("Erro Sherlock:", e.message); return reactAndReply(msg, "❌", `Erro: ${e.message}\n\nDica: pip3 install sherlock-project`); }
+    } catch (e) { log.error("Erro Sherlock:", e.message); return reactAndReply(msg, "❌", `Não foi possível concluir a pesquisa com o Sherlock.\n\nVerifique se a ferramenta está instalada: \`pip3 install sherlock-project\`.`); }
   });
 
   // /osint
   client.on("message", async (msg) => {
     if (!isCommand(msg, "osint")) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}osint <username>\nExemplo: ${prefix}osint swiftxzn`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe o nome de usuário.\n\nExemplo: *${prefix}osint swiftxzn*`);
     const username = args[0].replace("@", "");
-    log.cmd(msg.from, `osint ${username}`);
-    await reactAndReply(msg, "🔎", `Busca OSINT *@${username}*...\n🔍 Maigret + 🕵️ Sherlock\n⏳ Aguarde...`);
+    log.cmd(msg.from, "osint");
+    log.debug("OSINT: pesquisa combinada iniciada.");
+    await reactAndReply(msg, "🔍", `Iniciando a pesquisa de *@${username}*.\n\nOs perfis públicos disponíveis estão sendo verificados. Aguarde a conclusão.`);
     try {
       const sites = [...DEFAULT_SITES, ...loadCustomSites()];
       const results = await manualSearch(username, sites);
       return reactAndReply(msg, "✅", formatResults(username, results, "OSINT (Manual)"));
-    } catch (e) { log.error("Erro OSINT:", e.message); return reactAndReply(msg, "❌", `Erro: ${e.message}`); }
+    } catch (e) { log.error("Erro OSINT:", e.message); return reactAndReply(msg, "❌", "Não foi possível concluir a pesquisa. Tente novamente mais tarde."); }
   });
 
   // /phone (busca contas por telefone)
   client.on("message", async (msg) => {
     if (!isCommand(msg, "phone")) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}phone <numero>\nEx: ${prefix}phone +5511999999999`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe um número com código do país e DDD.\n\nExemplo: *${prefix}phone +5511999999999*`);
     const phoneNumber = args.join(" ");
-    log.cmd(msg.from, `phone ${phoneNumber}`);
-    log.debug(`Phone input: "${phoneNumber}"`);
-    await reactAndReply(msg, "📞", `Buscando contas para *${phoneNumber}*...`);
+    log.cmd(msg.from, "phone");
+    log.debug("Phone OSINT: consulta iniciada.", `caracteres=${phoneNumber.length}`);
+    await reactAndReply(msg, "🔍", `Iniciando a verificação do número *${phoneNumber}*.\n\nOs resultados podem variar conforme as informações públicas disponíveis.`);
     try {
       const info = await manualPhoneSearch(phoneNumber);
-      log.debug(`Phone result: valid=${info.valid}`);
+      log.debug("Phone OSINT: consulta concluída.", `válido=${info.valid}`);
       return reactAndReply(msg, info.valid ? "✅" : "❌", formatPhoneResults(info));
-    } catch (e) { log.error("Erro Phone OSINT:", e.message, e.stack); return reactAndReply(msg, "❌", `Erro: ${e.message}`); }
+    } catch (e) { log.error("Erro Phone OSINT:", e.name, e.code || "sem código"); return reactAndReply(msg, "❌", "Não foi possível concluir a verificação do número. Tente novamente mais tarde."); }
   });
 
   // /email (busca contas por email)
   client.on("message", async (msg) => {
     if (!isCommand(msg, "email")) return;
     const args = msg.body.split(" ").slice(1);
-    if (!args[0]) return reactAndReply(msg, "❌", `Uso: ${prefix}email <email>\nEx: ${prefix}email user@gmail.com`);
+    if (!args[0]) return reactAndReply(msg, "❌", `Informe um endereço de e-mail válido.\n\nExemplo: *${prefix}email usuario@exemplo.com*`);
     const email = args[0].toLowerCase();
-    log.cmd(msg.from, `email ${email}`);
-    await reactAndReply(msg, "📧", `Buscando contas para *${email}*...`);
+    log.cmd(msg.from, "email");
+    log.debug("E-mail OSINT: consulta iniciada.");
+    await reactAndReply(msg, "🔍", `Iniciando a verificação de \`${email}\`.\n\nSerão consultadas apenas fontes públicas.`);
     try {
       const info = await manualEmailSearch(email);
       return reactAndReply(msg, info.valid ? "✅" : "❌", formatEmailResults(info));
-    } catch (e) { log.error("Erro Email OSINT:", e.message); return reactAndReply(msg, "❌", `Erro: ${e.message}`); }
+    } catch (e) { log.error("Erro Email OSINT:", e.name, e.code || "sem código"); return reactAndReply(msg, "❌", "Não foi possível concluir a verificação do e-mail. Tente novamente mais tarde."); }
   });
 
   // /addsite (dono)
   client.on("message", async (msg) => {
     if (!isCommand(msg, "addsite") || !isOwner(msg)) return;
     const args = msg.body.split(" ").slice(1);
-    if (args.length < 2) return reactAndReply(msg, "❌", `Uso: ${prefix}addsite <nome> <url>\nEx: ${prefix}addsite MeuSite https://site.com/user/{username}`);
+    if (args.length < 2) return reactAndReply(msg, "❌", `Informe um nome e uma URL com \`{username}\`.\n\nExemplo: *${prefix}addsite MeuSite https://site.com/user/{username}*`);
     const name = args[0], url = args[1];
-    if (!url.includes("{username}")) return reactAndReply(msg, "❌", "URL deve conter {username}");
+    if (!url.includes("{username}")) return reactAndReply(msg, "❌", "A URL precisa conter o marcador `{username}`.");
     const customSites = loadCustomSites();
-    if (customSites.find(s => s.name.toLowerCase() === name.toLowerCase())) return reactAndReply(msg, "❌", `Site "${name}" já existe`);
+    if (customSites.find(s => s.name.toLowerCase() === name.toLowerCase())) return reactAndReply(msg, "❌", `O site *${name}* já está cadastrado.`);
     customSites.push({ name, url, check: "404", addedBy: owner.name, addedAt: new Date().toISOString() });
     saveCustomSites(customSites);
     log.config("CustomSite", `Adicionado: ${name}`);
-    return reactAndReply(msg, "✅", `Site adicionado:\n📌 *${name}*\n🔗 ${url}`);
+    return reactAndReply(msg, "✅", `*Site cadastrado*\n\nNome: *${name}*\nURL: ${url}`);
   });
 
   // /removesite (dono)
@@ -1016,9 +1049,9 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
     const args = msg.body.split(" ").slice(1);
     if (!args[0]) {
       const customSites = loadCustomSites();
-      if (!customSites.length) return reactAndReply(msg, "📭", "Nenhum site personalizado");
-      let list = "🗑️ *Sites personalizados:*\n\n"; customSites.forEach((s, i) => { list += `${i + 1}. ${s.name} - ${s.url}\n`; });
-      return reactAndReply(msg, "📋", list + `\nUse: ${prefix}removesite <num/nome>`);
+      if (!customSites.length) return reactAndReply(msg, "📭", "Ainda não há sites personalizados cadastrados.");
+      let list = `*SITES PERSONALIZADOS (${customSites.length})*\n\n`; customSites.forEach((s, i) => { list += `${i + 1}. *${s.name}*\n   ${s.url}\n`; });
+      return reactAndReply(msg, "📋", list + `\nPara remover um site, use *${prefix}removesite <número ou nome>*.`);
     }
     const customSites = loadCustomSites();
     let index = parseInt(args[0]) - 1;
@@ -1027,20 +1060,20 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
     const removed = customSites.splice(index, 1)[0];
     saveCustomSites(customSites);
     log.config("CustomSite", `Removido: ${removed.name}`);
-    return reactAndReply(msg, "✅", `Removido: *${removed.name}*`);
+    return reactAndReply(msg, "✅", `O site *${removed.name}* foi removido.`);
   });
 
   // /sites
   client.on("message", async (msg) => {
     if (!isCommand(msg, "sites")) return;
     const customSites = loadCustomSites();
-    let text = `📋 *Sites Configurados*\n\n🔧 *Padrão (${DEFAULT_SITES.length}):*\n`;
+    let text = `*SITES CONFIGURADOS*\n\n> *PADRÃO (${DEFAULT_SITES.length})*\n\n`;
     DEFAULT_SITES.slice(0, 15).forEach(s => { text += `• ${s.name}\n`; });
     if (DEFAULT_SITES.length > 15) text += `... +${DEFAULT_SITES.length - 15}\n`;
-    text += `\n👤 *Personalizados (${customSites.length}):*\n`;
-    if (!customSites.length) text += "Nenhum. Use /addsite\n";
-    else customSites.forEach((s, i) => { text += `${i + 1}. ${s.name} - ${s.url}\n`; });
-    text += `\n🛠️ *Python Tools:*\n• Maigret: ${hasMaigret ? "✅" : "❌"}\n• Sherlock: ${hasSherlock ? "✅" : "❌"}\n• PhoneInfoga: ${checkPythonTool("phoneinfoga") ? "✅" : "❌"}\n• Social-Analyzer: ${checkPythonTool("social-analyzer") ? "✅" : "❌"}\n\n💡 *Comandos:*\n• /maigret /sherlock /osint <user>\n• /phone <numero> /email <email>\n• /addsite /removesite /sites`;
+    text += `\n> *PERSONALIZADOS (${customSites.length})*\n\n`;
+    if (!customSites.length) text += `Nenhum cadastrado. Use *${prefix}addsite* para incluir um.\n`;
+    else customSites.forEach((s, i) => { text += `${i + 1}. *${s.name}*\n   ${s.url}\n`; });
+    text += `\n> *FERRAMENTAS OPCIONAIS*\n\n• Maigret: ${hasMaigret ? "Disponível" : "Indisponível"}\n• Sherlock: ${hasSherlock ? "Disponível" : "Indisponível"}\n• PhoneInfoga: ${checkPythonTool("phoneinfoga") ? "Disponível" : "Indisponível"}\n• Social-Analyzer: ${checkPythonTool("social-analyzer") ? "Disponível" : "Indisponível"}\n\n> *COMANDOS*\n\n• *${prefix}maigret <usuário>*\n• *${prefix}sherlock <usuário>*\n• *${prefix}osint <usuário>*\n• *${prefix}phone <número>*\n• *${prefix}email <e-mail>*`;
     return reactAndReply(msg, "📋", text);
   });
 
@@ -1048,14 +1081,14 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
   client.on("message", async (msg) => {
     if (!isCommand(msg, "checkuser")) return;
     const args = msg.body.split(" ").slice(1);
-    if (args.length < 2) return reactAndReply(msg, "❌", `Uso: ${prefix}checkuser <user> <site1,site2>\nEx: ${prefix}checkuser swiftxzn github,twitter`);
+    if (args.length < 2) return reactAndReply(msg, "❌", `Informe um usuário e os nomes dos sites separados por vírgula.\n\nExemplo: *${prefix}checkuser swiftxzn github,twitter*`);
     const username = args[0].replace("@", "");
     const siteNames = args.slice(1).join(" ").split(",").map(s => s.trim().toLowerCase());
-    log.cmd(msg.from, `checkuser ${username} [${siteNames.join(",")}]`);
+    log.cmd(msg.from, "checkuser");
     const allSites = [...DEFAULT_SITES, ...loadCustomSites()];
     const targetSites = allSites.filter(s => siteNames.includes(s.name.toLowerCase()));
-    if (!targetSites.length) return reactAndReply(msg, "❌", "Sites inválidos. Use /sites");
-    await reactAndReply(msg, "🔍", `Verificando *@${username}* em ${targetSites.length} site(s)...`);
+    if (!targetSites.length) return reactAndReply(msg, "❌", `Não encontrei esses sites na lista.\n\nConsulte *${prefix}sites* para ver as opções.`);
+    await reactAndReply(msg, "🔍", `Verificando *@${username}* em ${targetSites.length} site(s).\n\nAguarde a conclusão.`);
     const results = await manualSearch(username, targetSites);
     return reactAndReply(msg, "✅", formatResults(username, results, "CheckUser"));
   });

@@ -24,45 +24,46 @@ const log = require("../utils/logger");
 
 module.exports = (client, { prefix, reactAndReply, isCommand }) => {
   const games = {
-    dado: () => `🎲 *Resultado do dado*
+    dado: () => `*RESULTADO DO DADO*
 
 Você tirou: *${Math.floor(Math.random() * 6) + 1}*`,
-    moeda: () => `🪙 *Cara ou coroa*
+    moeda: () => `*CARA OU COROA*
 
 Resultado: *${Math.random() < 0.5 ? "Cara" : "Coroa"}*`,
-    numero: () => `🔢 *Número sorteado*
+    numero: () => `*NÚMERO SORTEADO*
 
 Resultado: *${Math.floor(Math.random() * 100) + 1}*`,
     pergunta: () => {
       const respostas = [
-        "Sim ✅",
-        "Não ❌",
-        "Talvez 🤔",
-        "Com certeza! 💯",
-        "Nem pense nisso 🙅",
-        "Pergunte depois ⏳",
+        "Sim.",
+        "Não.",
+        "Talvez.",
+        "Com certeza.",
+        "Melhor não.",
+        "Pergunte novamente depois.",
       ];
-      return `🎱 *Resposta da sorte*
+      return `*RESPOSTA DA SORTE*
 
 ${respostas[Math.floor(Math.random() * respostas.length)]}`;
     },
     rps: (escolha) => {
       const opcoes = ["pedra", "papel", "tesoura"];
       const botEscolha = opcoes[Math.floor(Math.random() * 3)];
-      const idx = opcoes.indexOf(escolha.toLowerCase());
-      if (idx === -1) return `❌ Escolha uma opção válida: pedra, papel ou tesoura.\nExemplo: *${prefix}rps pedra*`;
+      const escolhaNormalizada = (escolha || "").trim().toLowerCase();
+      const idx = opcoes.indexOf(escolhaNormalizada);
+      if (idx === -1) return `Escolha uma opção válida: *pedra*, *papel* ou *tesoura*.\n\nExemplo: *${prefix}rps pedra*`;
       const resultado =
         idx === opcoes.indexOf(botEscolha)
-          ? "Empate! 🤝"
+          ? "Empate."
           : idx === (opcoes.indexOf(botEscolha) + 1) % 3
-          ? "Você ganhou! 🎉"
-          : "Eu ganhei! 😎";
-      return `✂️ *Pedra, papel e tesoura*
+          ? "Você venceu."
+          : "Desta vez, eu venci.";
+      return `*PEDRA, PAPEL E TESOURA*
 
-Sua escolha: *${escolha}*
+Sua escolha: *${escolhaNormalizada}*
 Minha escolha: *${botEscolha}*
 
-*${resultado}*`;
+> *${resultado}*`;
     },
   };
 
@@ -71,21 +72,20 @@ Minha escolha: *${botEscolha}*
     if (isCommand(msg, "jogos") || isCommand(msg, "jogo")) {
       log.cmd(msg.from, "jogos");
 
-      const menu = `+================================+
-|-----{ *JOGOS RÁPIDOS*
-|-----{ _Escolha uma opção_
-+================================+
-|
-|=====[ *OPÇÕES* ]=====
-|
-|-> *${prefix}dado* — Lançar um dado de 1 a 6
-|-> *${prefix}moeda* — Sortear cara ou coroa
-|-> *${prefix}numero* — Sortear um número de 1 a 100
-|-> *${prefix}pergunta* — Receber uma resposta da sorte
-|-> *${prefix}rps <opção>* — Pedra, papel ou tesoura
-|-----{ Exemplo: *${prefix}rps pedra*
-|
-+================================+`;
+      const menu = `*JOGOS RÁPIDOS*
+_Escolha uma opção_
+
+> *SORTEIOS*
+
+• *${prefix}dado* — Lançar um dado de 1 a 6
+• *${prefix}moeda* — Sortear cara ou coroa
+• *${prefix}numero* — Sortear um número de 1 a 100
+• *${prefix}pergunta* — Receber uma resposta aleatória
+
+> *DESAFIO*
+
+• *${prefix}rps <opção>* — Jogar pedra, papel ou tesoura
+  Exemplo: *${prefix}rps pedra*`;
       return reactAndReply(msg, "🎮", menu);
     }
 
@@ -109,7 +109,7 @@ Minha escolha: *${botEscolha}*
 
     if (isCommand(msg, "rps")) {
       log.cmd(msg.from, "rps");
-      const args = msg.body.split(" ").slice(1);
+      const args = (msg.body || "").trim().split(/\s+/).slice(1);
       return reactAndReply(msg, "✂️", games.rps(args[0]));
     }
   });

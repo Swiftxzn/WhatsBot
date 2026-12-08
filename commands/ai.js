@@ -30,7 +30,7 @@ try { Anthropic = require("@anthropic-ai/sdk"); } catch (e) {}
 try { GoogleGenAI = require("@google/generative-ai"); } catch (e) {}
 try { Ollama = require("ollama"); } catch (e) {}
 
-module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndReply, saveConfig }) => {
+module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, saveConfig }) => {
   // ============================================
   // DEFAULTS DE IA (evita undefined)
   // ============================================
@@ -92,7 +92,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
   // ============================================
   // FUNÇÃO PARA GERAR RESPOSTA COM IA
   // ============================================
-  async function generateAIResponse(message, senderName) {
+  async function generateAIResponse(message) {
     const aiConfig = config.ai || {};
     if (!aiConfig.enabled) return null;
 
@@ -101,8 +101,8 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
 
     const systemPrompt = aiConfig.systemPrompt || "Você é um assistente útil.";
     const model = aiConfig.model || getDefaultModel(aiConfig.provider);
-    const maxTokens = aiConfig.maxTokens || 500;
-    const temperature = aiConfig.temperature || 0.7;
+    const maxTokens = aiConfig.maxTokens ?? 500;
+    const temperature = aiConfig.temperature ?? 0.7;
 
     try {
       // OpenAI
@@ -116,7 +116,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           max_tokens: maxTokens,
           temperature,
         });
-        log.ai("OpenAI", model, `Resposta gerada para ${senderName}`);
+        log.ai("OpenAI", model, "Resposta gerada.");
         return completion.choices[0]?.message?.content?.trim();
       }
 
@@ -129,7 +129,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           max_tokens: maxTokens,
           temperature,
         });
-        log.ai("Anthropic", model, `Resposta gerada para ${senderName}`);
+        log.ai("Anthropic", model, "Resposta gerada.");
         return completion.content[0]?.text?.trim();
       }
 
@@ -142,7 +142,7 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
           },
         });
         const result = await chat.sendMessage(`${systemPrompt}\n\nUsuário: ${message}`);
-        log.ai("Gemini", model, `Resposta gerada para ${senderName}`);
+        log.ai("Gemini", model, "Resposta gerada.");
         return result.response.text().trim();
       }
 
@@ -159,12 +159,12 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
             temperature,
           },
         });
-        log.ai("Ollama", model, `Resposta gerada para ${senderName}`);
+        log.ai("Ollama", model, "Resposta gerada.");
         return response.message.content.trim();
       }
     } catch (e) {
       log.error(`Erro IA (${aiConfig.provider}):`, e.message);
-      return "❌ Erro ao processar com IA. Tente novamente.";
+      return "Não foi possível processar sua mensagem agora. Tente novamente em instantes.";
     }
     return null;
   }
@@ -212,14 +212,11 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
       const chat = await msg.getChat();
       await chat.sendStateTyping();
 
-      const sender = await msg.getContact();
-      const senderName = sender.pushname || sender.name || "Usuário";
-
-      const response = await generateAIResponse(text, senderName);
+      const response = await generateAIResponse(text);
 
       if (response) {
         await msg.reply(response);
-        log.ai(aiConfig.provider, aiConfig.model, `Respondeu ${msg.from}`);
+        log.ai(aiConfig.provider, aiConfig.model, "Resposta enviada.");
       }
 
       await chat.clearState();
@@ -227,16 +224,6 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
       log.error("Erro handler IA:", e.message);
     }
   });
-
-  function getDefaultModel(provider) {
-    const defaults = {
-      openai: "gpt-4o-mini",
-      anthropic: "claude-3-haiku",
-      gemini: "gemini-1.5-flash",
-      ollama: "llama3.1:8b",
-    };
-    return defaults[provider] || "gpt-4o-mini";
-  }
 
   // ============================================
   // COMANDOS DE CONFIGURAÇÃO DA IA (apenas dono)
@@ -247,62 +234,61 @@ module.exports = (client, { state, prefix, config, isCommand, isOwner, reactAndR
     if (!isCommand(msg, "ia") || !isOwner(msg)) return;
 
     const aiConfig = config.ai || {};
-    const status = aiConfig.enabled ? "✅ Ativado" : "⏸️ Desativado";
+    const status = aiConfig.enabled ? "Ativada" : "Desativada";
 
     const providers = {
-      openai: "🤖 OpenAI (precisa key + créditos)",
-      anthropic: "🧠 Anthropic (precisa key + créditos)",
-      gemini: "💎 Google Gemini (grátis: 15 req/min, 1M tokens/mês)",
-      ollama: "🦙 Ollama (100% local, grátis, sem key)",
+      openai: "OpenAI — requer chave de API",
+      anthropic: "Anthropic — requer chave de API",
+      gemini: "Google Gemini — requer chave de API",
+      ollama: "Ollama — execução local, sem chave de API",
     };
 
     const currentProvider = providers[aiConfig.provider] || aiConfig.provider;
-    const hasKey = aiConfig.provider !== "ollama" && aiConfig.apiKey ? "✅ Configurada" : (aiConfig.provider === "ollama" ? "🔓 Não precisa" : "❌ Não configurada");
+    const hasKey =
+      aiConfig.provider === "ollama"
+        ? "Não necessária"
+        : aiConfig.apiKey
+          ? "Configurada"
+          : "Não configurada";
 
-    const menu = `+================================+
-|=====[ *CONFIGURAÇÃO DE IA* ]=====
-|
-|-> Status: ${status}
-|-> Provedor: ${currentProvider}
-|-> Modelo: ${aiConfig.model || getDefaultModel(aiConfig.provider)}
-|-> API Key: ${hasKey}
-|-> Ollama Host: ${aiConfig.ollamaHost || "http://localhost:11434"}
-|
-|=====[ *PROVEDORES DISPONÍVEIS* ]=====
-|
-${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
-|
-|=====[ *COMANDOS* ]=====
-|
-|-> *${prefix}ia on/off* — Ativar ou desativar a IA
-|-> *${prefix}ia provider <provedor>* — Definir o provedor
-|-> *${prefix}ia model <modelo>* — Definir o modelo
-|-> *${prefix}ia key <chave>* — Configurar a API Key (exceto Ollama)
-|-> *${prefix}ia prompt <texto>* — Definir as instruções do sistema
-|-> *${prefix}ia temp <0-2>* — Ajustar a criatividade das respostas
-|-> *${prefix}ia tokens <número>* — Definir o limite de tokens
-|-> *${prefix}ia ignore on/off* — Ignorar comandos nas respostas
-|-> *${prefix}ia private on/off* — Responder somente em conversas privadas
-|-> *${prefix}ia ollama-host <url>* — Definir o endereço do Ollama
-|
-|=====[ *EXEMPLOS* ]=====
-|
-|-> *${prefix}ia provider gemini*
-|-> *${prefix}ia provider ollama*
-|-> *${prefix}ia model gemini-1.5-flash*
-|-> *${prefix}ia model llama3.1:8b*
-|-> *${prefix}ia key SUA_KEY_AQUI*
-|-> *${prefix}ia prompt Você é um assistente sarcástico...*
-|-> *${prefix}ia temp 0.7*
-|-> *${prefix}ia ollama-host http://192.168.1.100:11434*
-|
-|=====[ *MODELOS RECOMENDADOS* ]=====
-|
-|-> OpenAI: gpt-4o-mini, gpt-3.5-turbo, gpt-4o
-|-> Anthropic: claude-3-haiku, claude-3-5-sonnet
-|-> Gemini: gemini-1.5-flash, gemini-1.5-pro
-|-> Ollama: llama3.1:8b, mistral:7b, gemma2:9b, phi3:mini
-+================================+`;
+    const menu = `*CONFIGURAÇÃO DE IA*
+
+> *ESTADO ATUAL*
+
+Status: _${status}_
+Provedor: ${currentProvider}
+Modelo: \`${aiConfig.model || getDefaultModel(aiConfig.provider)}\`
+Chave de API: ${hasKey}
+Endereço do Ollama: \`${aiConfig.ollamaHost || "http://localhost:11434"}\`
+
+> *PROVEDORES*
+
+• *openai* — OpenAI; requer chave de API
+• *anthropic* — Anthropic; requer chave de API
+• *gemini* — Google Gemini; requer chave de API
+• *ollama* — Modelo executado localmente
+
+> *COMANDOS*
+
+• *${prefix}ia on/off* — Ativar ou desativar a IA
+• *${prefix}ia provider <provedor>* — Escolher o provedor
+• *${prefix}ia model <modelo>* — Definir o modelo
+• *${prefix}ia key <chave>* — Salvar a chave de API
+• *${prefix}ia prompt <texto>* — Definir as instruções
+• *${prefix}ia temp <0-2>* — Ajustar a criatividade
+• *${prefix}ia tokens <número>* — Definir o limite de tokens
+• *${prefix}ia ignore on/off* — Ignorar comandos
+• *${prefix}ia private on/off* — Responder apenas no privado
+• *${prefix}ia ollama-host <url>* — Configurar o endereço local
+
+> *EXEMPLOS*
+
+\`${prefix}ia provider gemini\`
+\`${prefix}ia model gemini-1.5-flash\`
+\`${prefix}ia temp 0.7\`
+\`${prefix}ia ollama-host http://localhost:11434\`
+
+_Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
     return reactAndReply(msg, "🤖", menu);
   });
@@ -316,7 +302,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       initClients();
       saveConfig();
       log.config("IA", `${config.ai.enabled ? "Ativada" : "Desativada"}`);
-      return reactAndReply(msg, config.ai.enabled ? "✅" : "⏸️", `IA ${config.ai.enabled ? "ativada" : "desativada"}`);
+      return reactAndReply(msg, config.ai.enabled ? "✅" : "⏸️", `IA ${config.ai.enabled ? "ativada" : "desativada"}.`);
     }
   });
 
@@ -331,9 +317,9 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
         initClients();
         saveConfig();
         log.config("IA Provider", config.ai.provider);
-        return reactAndReply(msg, "✅", `Provedor: ${config.ai.provider}`);
+        return reactAndReply(msg, "✅", `Provedor atualizado para *${config.ai.provider}*.`);
       }
-      return reactAndReply(msg, "❌", `Use: ${valid.join(", ")}`);
+      return reactAndReply(msg, "❌", `Provedor inválido.\n\nOpções: ${valid.join(", ")}`);
     }
   });
 
@@ -345,7 +331,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       config.ai.model = args.slice(1).join(" ");
       saveConfig();
       log.config("IA Model", config.ai.model);
-      return reactAndReply(msg, "✅", `Modelo: ${config.ai.model}`);
+      return reactAndReply(msg, "✅", `Modelo atualizado para \`${config.ai.model}\`.`);
     }
   });
 
@@ -358,7 +344,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       initClients();
       saveConfig();
       log.config("IA Key", "Configurada ✓");
-      return reactAndReply(msg, "🔐", "API Key configurada!");
+      return reactAndReply(msg, "🔐", "Chave de API salva com sucesso. Por segurança, evite enviá-la em grupos.");
     }
   });
 
@@ -371,7 +357,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       initClients();
       saveConfig();
       log.config("Ollama Host", config.ai.ollamaHost);
-      return reactAndReply(msg, "✅", `Ollama Host: ${config.ai.ollamaHost}`);
+      return reactAndReply(msg, "✅", `Endereço do Ollama atualizado:\n\`${config.ai.ollamaHost}\``);
     }
   });
 
@@ -383,7 +369,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       config.ai.systemPrompt = args.slice(1).join(" ");
       saveConfig();
       log.config("IA Prompt", "Atualizado");
-      return reactAndReply(msg, "✅", "Prompt do sistema atualizado!");
+      return reactAndReply(msg, "✅", "As instruções da IA foram atualizadas.");
     }
   });
 
@@ -397,9 +383,9 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
         config.ai.temperature = temp;
         saveConfig();
         log.config("IA Temp", temp);
-        return reactAndReply(msg, "✅", `Temperatura: ${temp}`);
+        return reactAndReply(msg, "✅", `Temperatura atualizada para *${temp}*.`);
       }
-      return reactAndReply(msg, "❌", "Use valor entre 0 e 2");
+      return reactAndReply(msg, "❌", "Informe uma temperatura entre *0* e *2*.");
     }
   });
 
@@ -411,11 +397,11 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       const tokens = parseInt(args[1]);
       if (tokens > 0 && tokens <= 8000) {
         config.ai.maxTokens = tokens;
-        saveConfig()
+        saveConfig();
         log.config("IA MaxTokens", tokens);
-        return reactAndReply(msg, "✅", `Max tokens: ${tokens}`);
+        return reactAndReply(msg, "✅", `Limite atualizado para *${tokens} tokens*.`);
       }
-      return reactAndReply(msg, "❌", "Use valor entre 1 e 8000");
+      return reactAndReply(msg, "❌", "Informe um limite entre *1* e *8000 tokens*.");
     }
   });
 
@@ -427,7 +413,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       config.ai.ignoreCommands = args[1] === "on";
       saveConfig();
       log.config("IA IgnoreCmds", config.ai.ignoreCommands ? "on" : "off");
-      return reactAndReply(msg, config.ai.ignoreCommands ? "✅" : "⏸️", `Ignorar comandos: ${config.ai.ignoreCommands ? "sim" : "não"}`);
+      return reactAndReply(msg, config.ai.ignoreCommands ? "✅" : "⏸️", `Ignorar comandos: *${config.ai.ignoreCommands ? "ativado" : "desativado"}*.`);
     }
   });
 
@@ -439,7 +425,7 @@ ${Object.entries(providers).map(([k, v]) => `|-> ${k}: ${v}`).join("\n")}
       config.ai.onlyPrivate = args[1] === "on";
       saveConfig();
       log.config("IA OnlyPrivate", config.ai.onlyPrivate ? "on" : "off");
-      return reactAndReply(msg, config.ai.onlyPrivate ? "🔒" : "🌐", `Só privado: ${config.ai.onlyPrivate ? "sim" : "não"}`);
+      return reactAndReply(msg, config.ai.onlyPrivate ? "🔒" : "🌐", `Respostas somente no privado: *${config.ai.onlyPrivate ? "ativado" : "desativado"}*.`);
     }
   });
 };

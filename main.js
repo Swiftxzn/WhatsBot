@@ -24,17 +24,16 @@
 // ============================================
 // IMPORTS & CONFIG
 // ============================================
-const { Client, LocalAuth, MessageMedia } = require("whatsapp-web.js");
+const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrcode = require("qrcode-terminal");
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
 const log = require("./utils/logger");
 
 const config = JSON.parse(
   fs.readFileSync(path.join(__dirname, "config.json"), "utf8"),
 );
-const { bot, owner, prefix, ai } = config;
+const { bot, owner, prefix } = config;
 
 // Garante que state existe no config
 if (!config.state) {
@@ -100,8 +99,8 @@ async function reactAndReply(msg, emoji, text) {
   try {
     await msg.react(emoji);
     if (text) await msg.reply(text);
-  } catch (e) {
-    console.error("Erro reactAndReply:", e);
+  } catch (error) {
+    log.error("Não foi possível reagir ou responder à mensagem.", error.message);
   }
 }
 
@@ -117,26 +116,19 @@ function cleanupLocks() {
       ) {
         try {
           fs.unlinkSync(path.join(sessionPath, item));
-        } catch (e) {}
+          log.debug(`Lock de sessão removido: ${item}`);
+        } catch (error) {
+          log.debug(`Não foi possível remover o lock ${item}.`, error.message);
+        }
       }
     });
   }
-}
-
-/** Mata processos Chrome órfãos */
-function killChromeProcesses() {
-  try {
-    execSync("taskkill /F /IM chrome.exe /IM chromium.exe 2>nul", {
-      stdio: "ignore",
-    });
-  } catch (e) {}
 }
 
 // ============================================
 // INICIALIZAÇÃO DO CLIENT
 // ============================================
 
-killChromeProcesses();
 cleanupLocks();
 
 const client = new Client({
@@ -167,31 +159,56 @@ async function shutdown() {
 // ============================================
 
 client.on("ready", async () => {
-  log.start(`${bot.name} está pronto!`);
+  log.start(`${bot.name} está conectado e pronto.`);
   log.config("Prefixo", prefix);
   log.config("Provedor IA", config.ai?.provider || "desativado");
   log.config("Modelo IA", config.ai?.model || "—");
 
   // Envia mensagem "Bot ON" para o dono
   try {
-    await client.sendMessage(owner.number, `🤖 *${bot.name} ONLINE*\n\n✅ Bot iniciado com sucesso!\n🕐 ${new Date().toLocaleString("pt-BR")}\n📱 Prefixo: ${prefix}\n🤖 IA: ${config.ai?.enabled ? `${config.ai.provider} (${config.ai.model})` : "Desativada"}`);
-    log.success(`Notificação "Bot ON" enviada para ${owner.number}`);
-  } catch (e) {
-    log.error("Erro ao enviar notificação ON:", e.message);
+    const startupMessage = `*${bot.name} — BOT ONLINE*
+
+O bot foi iniciado e está pronto para uso.
+
+Horário: ${new Date().toLocaleString("pt-BR")}
+Prefixo: ${prefix}
+Inteligência artificial: ${config.ai?.enabled ? `${config.ai.provider} (${config.ai.model})` : "Desativada"}`;
+    await client.sendMessage(owner.number, startupMessage);
+    log.success("Notificação de inicialização enviada ao proprietário.");
+  } catch (error) {
+    log.error("Não foi possível enviar a notificação de inicialização.", error.message);
   }
 });
 
+client.on("authenticated", () => {
+  log.success("Sessão do WhatsApp autenticada.");
+});
+
+client.on("auth_failure", (message) => {
+  log.error("Falha na autenticação do WhatsApp.", message);
+});
+
+client.on("disconnected", (reason) => {
+  log.warn("Cliente desconectado do WhatsApp.", reason);
+});
+
+client.on("change_state", (stateName) => {
+  log.debug("Estado da conexão atualizado.", stateName);
+});
+
+client.on("loading_screen", (percent, message) => {
+  log.debug("Carregando sessão do WhatsApp.", `${percent}%`, message);
+});
+
 client.on("qr", (qr) => {
-  log.qr("QR Code gerado - escaneie com WhatsApp");
+  log.qr("QR Code gerado. Escaneie com o WhatsApp para autenticar.");
   qrcode.generate(qr, { small: true });
 });
 
 client.on("message_create", (message) => {
   if (message.fromMe) return;
-  log.msg(message.from, message.body || "[mídia]");
+  log.msg(message.from, message.type || (message.hasMedia ? "mídia" : "texto"));
 });
-
-client.initialize();
 
 // ============================================
 // AUTO-REPLIES & AUTO-VIEW (módulo separado)
@@ -203,18 +220,20 @@ require("./commands/autoReplies")(client, { state, prefix });
 // ============================================
 client.on("message", async (msg) => {
   if (isCommand(msg, "meuoid")) {
-    const info = `🔍 *DIAGNÓSTICO DE IDENTIFICAÇÃO*
+    const info = `*DIAGNÓSTICO DE IDENTIFICAÇÃO*
 
-Origem da mensagem: \`${msg.from}\`
+> *DADOS DA MENSAGEM*
+
+Origem: \`${msg.from}\`
 Autor: \`${msg.author || "não informado"}\`
 Destino: \`${msg.to}\`
-Enviada pelo bot: ${msg.fromMe}
+Mensagem enviada pelo bot: ${msg.fromMe}
 
-Proprietário configurado: \`${owner.number}\`
+> *VERIFICAÇÃO DO PROPRIETÁRIO*
+
+Número configurado: \`${owner.number}\`
 Identificador alternativo: \`${owner.lid || "não definido"}\`
-Número normalizado da origem: \`${(msg.from || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
-Número normalizado do autor: \`${(msg.author || "").replace("@c.us", "").replace("@lid", "").replace(/\D/g, "")}\`
-Permissão de proprietário: ${isOwner(msg)}`;
+Permissão reconhecida: ${isOwner(msg)}`;
     return reactAndReply(msg, "🔍", info);
   }
 });
@@ -228,6 +247,7 @@ require("./commands/general")(client, {
   owner,
   reactAndReply,
   isCommand,
+  isOwner,
   state,
   config,
 });
@@ -259,7 +279,6 @@ require("./commands/ai")(client, {
   isOwner,
   reactAndReply,
   saveConfig,
-  state,
 });
 
 // ============================================
@@ -284,10 +303,14 @@ require("./commands/owner")(client, {
 // ============================================
 require("./commands/osint")(client, {
   prefix,
-  bot,
   owner,
   reactAndReply,
   isCommand,
   isOwner,
-  saveConfig,
+});
+
+log.info("Módulos e eventos registrados.");
+log.start("Inicializando a conexão com o WhatsApp.");
+client.initialize().catch((error) => {
+  log.error("Falha ao inicializar o cliente do WhatsApp.", error);
 });

@@ -24,7 +24,7 @@ const log = require("../utils/logger");
 
 module.exports = (
   client,
-  { prefix, bot, owner, reactAndReply, isCommand, state, config },
+  { prefix, bot, owner, reactAndReply, isCommand, isOwner, state, config },
 ) => {
   // /ping
   client.on("message", async (msg) => {
@@ -33,80 +33,49 @@ module.exports = (
       return reactAndReply(
         msg,
         "🏓",
-        "Pong! O bot está ativo e pronto para uso.",
+        `*STATUS*
+
+> Online e respondendo normalmente.`,
       );
     }
   });
 
-  // /info
+  // /info e /menu exibem a mesma central pública.
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "info")) return;
+    const isInfo = isCommand(msg, "info");
+    const isMenu = isCommand(msg, "menu");
+    if (!isInfo && !isMenu) return;
+    if (isMenu && isOwner(msg)) return;
 
-    log.cmd(msg.from, "info");
+    log.cmd(msg.from, isInfo ? "info" : "menu");
 
-    const info = `+================================+
-|-----{ *${bot.name}*
-|-----{ _Assistente virtual_
-+================================+
-|
-|=====[ *MENU* ]=====
-|
-|-> *${prefix}ping*
-|-> *${prefix}s*
-|-> *${prefix}saudio*
-|-> *${prefix}jogos*
-|-> *${prefix}info*
-|-> *${prefix}menu*
-|-> *${prefix}dono*
-|-> *${prefix}bot*
-|
-+================================+
-|
-|=====[ *DIREITOS AUTORAIS* ]=====
-|
-|-> *${bot.name}* é um bot de código aberto.
-|-> Desenvolvido por: *${owner.name}*
-|-> Contato: wa.me/${owner.number.replace("@c.us", "")}
-|
-+================================+
-`;
+    const menu = `*${bot.name}*
+_Assistente virtual_
 
-    return reactAndReply(msg, "ℹ️", info);
-  });
+> *MENU PRINCIPAL*
 
-  // /menu (público)
-  client.on("message", async (msg) => {
-    if (!isCommand(msg, "menu")) return;
+• *${prefix}ping* — Verificar se o bot está ativo
+• *${prefix}s* — Criar sticker a partir de imagem ou vídeo
+• *${prefix}saudio* — Criar sticker com áudio a partir de vídeo
+• *${prefix}jogos* — Consultar os jogos disponíveis
+• *${prefix}info* — Exibir este menu
+• *${prefix}menu* — Exibir este menu
+• *${prefix}dono* — Ver informações do proprietário
+• *${prefix}bot* — Consultar recursos e configurações
 
-    log.cmd(msg.from, "menu");
+──────────────
+> *RESPOSTAS AUTOMÁTICAS*
 
-    const menu = `+================================+
-|-----{ *${bot.name}*
-|-----{ _Assistente virtual_
-+================================+
-|
-|=====[ *MENU* ]=====
-|
-|-> *${prefix}ping*
-|-> *${prefix}s*
-|-> *${prefix}saudio*
-|-> *${prefix}jogos*
-|-> *${prefix}info*
-|-> *${prefix}menu*
-|-> *${prefix}dono*
-|-> *${prefix}bot*
-|
-+================================+
-|
-|=====[ *DIREITOS AUTORAIS* ]=====
-|
-|-> *${bot.name}* é um bot de código aberto.
-|-> Desenvolvido por: *${owner.name}*
-|-> Contato: wa.me/${owner.number.replace("@c.us", "")}
-|
-+================================+`;
+Envie uma saudação ou escreva *ajuda* para receber orientação.
 
-    return reactAndReply(msg, "📋", menu);
+──────────────
+> *DIREITOS AUTORAIS*
+
+*${bot.name}* é um bot de código aberto.
+Desenvolvido por: *${owner.name}*
+Contato: wa.me/${owner.number.replace("@c.us", "")}`;
+
+    return reactAndReply(msg, isInfo ? "ℹ️" : "📋", menu);
   });
 
   // /bot - configurações e status do bot
@@ -116,51 +85,53 @@ module.exports = (
     log.cmd(msg.from, "bot");
 
     const aiConfig = config.ai || {};
-    const status = state.autoRepliesEnabled ? "✅ Ativadas" : "⏸️ Desativadas";
-    const viewStatus = state.autoViewEnabled ? "✅ Ativada" : "⏸️ Desativada";
+    const status = state.autoRepliesEnabled ? "Ativadas" : "Desativadas";
+    const viewStatus = state.autoViewEnabled ? "Ativada" : "Desativada";
     const callStatus = state.autoCallReplyEnabled
-      ? "✅ Ativada"
-      : "⏸️ Desativada";
+      ? "Ativada"
+      : "Desativada";
     const audioStatus = state.autoAudioReplyEnabled
-      ? "✅ Ativada"
-      : "⏸️ Desativada";
-    const aiStatus = aiConfig.enabled ? "✅ Ativado" : "⏸️ Desativado";
+      ? "Ativada"
+      : "Desativada";
+    const aiStatus = aiConfig.enabled ? "Ativada" : "Desativada";
     const aiProvider =
       aiConfig.provider === "openai"
-        ? "🤖 OpenAI"
+        ? "OpenAI"
         : aiConfig.provider === "anthropic"
-          ? "🧠 Anthropic"
+          ? "Anthropic"
           : aiConfig.provider === "gemini"
-            ? "💎 Gemini"
+            ? "Gemini"
             : aiConfig.provider === "ollama"
-              ? "🦙 Ollama"
+              ? "Ollama"
               : "—";
 
-    const botInfo = `+================================+
-|=====[ *CONFIGURAÇÕES DO BOT* ]=====
-|
-|-----{ *${bot.name}*
-|-> Número: ${bot.number.replace("@c.us", "")}
-|-> Prefixo: ${prefix}
-|
-|=====[ *RECURSOS AUTOMÁTICOS* ]=====
-|
-|-> Respostas a mensagens: ${status}
-|-> Confirmação de leitura: ${viewStatus}
-|-> Resposta a ligações: ${callStatus}
-|-> Resposta a áudios: ${audioStatus}
-|-> IA conversacional: ${aiStatus} (${aiProvider})
-|
-|=====[ *COMANDOS DO PROPRIETÁRIO* ]=====
-|
-|-> *${prefix}autoreply on/off* — Respostas automáticas
-|-> *${prefix}autoview on/off* — Confirmação de leitura
-|-> *${prefix}autocall on/off* — Resposta a ligações
-|-> *${prefix}autoaudio on/off* — Resposta a áudios
-|-> *${prefix}ia* — Configurar a inteligência artificial
-|
-|-> Consulte *${prefix}dono* para ver os comandos administrativos.
-+================================+`;
+    const botInfo = `*CONFIGURAÇÕES DO BOT*
+_${bot.name}_
+
+> *IDENTIFICAÇÃO*
+
+Número: ${bot.number.replace("@c.us", "")}
+Prefixo: ${prefix}
+
+──────────────
+> *RECURSOS*
+
+Respostas automáticas: ${status}
+Confirmação de leitura: ${viewStatus}
+Resposta a ligações: ${callStatus}
+Resposta a áudios: ${audioStatus}
+IA conversacional: ${aiStatus} (${aiProvider})
+
+──────────────
+> *COMANDOS DO PROPRIETÁRIO*
+
+• *${prefix}autoreply on/off* — Respostas automáticas
+• *${prefix}autoview on/off* — Confirmação de leitura
+• *${prefix}autocall on/off* — Resposta a ligações
+• *${prefix}autoaudio on/off* — Resposta a áudios
+• *${prefix}ia* — Configurar a inteligência artificial
+
+Consulte *${prefix}dono* para ver todos os comandos administrativos.`;
 
     return reactAndReply(msg, "⚙️", botInfo);
   });

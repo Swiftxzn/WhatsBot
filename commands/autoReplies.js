@@ -31,27 +31,27 @@ module.exports = (client, { state, prefix }) => {
     oi: { reaction: "👋", reply: "Olá! Como posso ajudar?" },
     olá: { reaction: "👋", reply: "Olá! Como posso ajudar?" },
     ola: { reaction: "👋", reply: "Olá! Como posso ajudar?" },
-    tchau: { reaction: "👋", reply: "Até mais! Estarei por aqui quando precisar." },
-    obrigado: { reaction: "😊", reply: "Por nada! Fico à disposição." },
-    obg: { reaction: "😊", reply: "Por nada! Fico à disposição." },
-    vlw: { reaction: "👍", reply: "Por nada! Conte comigo." },
-    flw: { reaction: "👋", reply: "Até mais! Conte comigo quando precisar." },
-    "bom dia": { reaction: "🌞", reply: "Bom dia! Espero que seu dia comece muito bem." },
-    "boa tarde": { reaction: "🌇", reply: "Boa tarde! Como posso ajudar?" },
-    "boa noite": { reaction: "🌙", reply: "Boa noite! Estou à disposição." },
-    "como vai": { reaction: "😊", reply: "Tudo certo por aqui! E com você?" },
-    "tudo bem": { reaction: "😊", reply: "Tudo bem por aqui! Como posso ajudar?" },
+    tchau: { reaction: "👋", reply: "Até mais. Estarei por aqui quando precisar." },
+    obrigado: { reaction: "👍", reply: "Por nada! Fico à disposição." },
+    obg: { reaction: "👍", reply: "Por nada! Fico à disposição." },
+    vlw: { reaction: "👍", reply: "Por nada. Conte comigo." },
+    flw: { reaction: "👋", reply: "Até mais. Conte comigo quando precisar." },
+    "bom dia": { reaction: "☀️", reply: "Bom dia! Espero que seu dia comece muito bem." },
+    "boa tarde": { reaction: "👋", reply: "Boa tarde! Como posso ajudar?" },
+    "boa noite": { reaction: "👋", reply: "Boa noite. Estou à disposição." },
+    "como vai": { reaction: "👍", reply: "Tudo certo por aqui. E com você?" },
+    "tudo bem": { reaction: "👍", reply: "Tudo bem por aqui. Como posso ajudar?" },
     ajuda: {
       reaction: "❓",
-      reply: `Digite *${prefix}info* para consultar os comandos disponíveis.`,
+      reply: `Para consultar os comandos disponíveis, envie *${prefix}info*.`,
     },
   };
 
   // Respostas para ligações
-  const callReply = "📞 Não posso atender ligações no momento. Por favor, me envie uma mensagem que respondo assim que possível!";
+  const callReply = "Não posso atender ligações no momento. Envie uma mensagem e responderei assim que possível.";
 
   // Respostas para áudios
-  const audioReply = "🎵 Recebi seu áudio! No momento não consigo ouvir, mas pode me enviar por texto que respondo rapidinho.";
+  const audioReply = "Recebi seu áudio. No momento, não consigo ouvi-lo; envie a mensagem por texto para que eu possa ajudar.";
 
   // ============================================
   // HANDLER DE MENSAGENS (textos, áudios, etc)
@@ -63,15 +63,17 @@ module.exports = (client, { state, prefix }) => {
         await msg.ack();
         const chat = await msg.getChat();
         await chat.sendSeen();
-        log.debug(`Auto-view: marcado como lido para ${msg.from}`);
-      } catch (e) {}
+        log.debug("Auto-view: confirmação de leitura concluída.");
+      } catch (e) {
+        log.debug("Auto-view: não foi possível confirmar a leitura.", e.message);
+      }
     }
 
     // Auto-replies para textos
     if (msg.fromMe || !state.autoRepliesEnabled) {
       // Ainda verifica áudio e call mesmo se autoReplies desligado
     } else {
-      const text = msg.body.toLowerCase().trim();
+      const text = (msg.body || msg.caption || "").toLowerCase().trim();
 
       // Helper para reagir sem quebrar
       const safeReact = async (emoji) => {
@@ -86,7 +88,7 @@ module.exports = (client, { state, prefix }) => {
       if (autoReplies[text]) {
         await safeReact(autoReplies[text].reaction);
         if (autoReplies[text].reply) await msg.reply(autoReplies[text].reply);
-        log.success(`Auto-reply: "${text}" → respondeu`);
+        log.debug("Auto-reply: correspondência exata encontrada; resposta enviada.");
         return;
       }
 
@@ -95,7 +97,7 @@ module.exports = (client, { state, prefix }) => {
         if (text.includes(keyword) && keyword.length > 2) {
           await safeReact(data.reaction);
           if (data.reply) await msg.reply(data.reply);
-          log.success(`Auto-reply (parcial): "${keyword}" → respondeu`);
+          log.debug("Auto-reply: correspondência parcial encontrada; resposta enviada.");
           break;
         }
       }
@@ -106,7 +108,7 @@ module.exports = (client, { state, prefix }) => {
       try {
         await msg.react("🎵").catch(() => {});
         await msg.reply(audioReply);
-        log.ai("auto-audio", "reply", `Respondeu áudio de ${msg.from}`);
+        log.ai("auto-audio", "reply", "Resposta automática enviada.");
       } catch (e) {
         log.error("Erro auto-audio:", e.message);
       }
@@ -126,7 +128,7 @@ module.exports = (client, { state, prefix }) => {
       // Envia mensagem para quem ligou
       const chat = await call.getChat();
       await chat.sendMessage(callReply);
-      log.warn(`Auto-call: Ligação de ${call.from} rejeitada + resposta enviada`);
+      log.warn("Auto-call: ligação rejeitada e mensagem de resposta enviada.");
     } catch (e) {
       log.error("Erro auto-call:", e.message);
     }
