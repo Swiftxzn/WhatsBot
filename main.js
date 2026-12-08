@@ -144,7 +144,7 @@ const client = new Client({
   puppeteer: { headless: true },
 });
 
-client.setMaxListeners(20);
+client.setMaxListeners(50);
 
 // Graceful shutdown
 let isShuttingDown = false;
@@ -277,4 +277,17 @@ require("./commands/owner")(client, {
   cleanupLocks,
   state,
   config,
+});
+
+// ============================================
+// OSINT (Maigret, Sherlock, Sites)
+// ============================================
+require("./commands/osint")(client, {
+  prefix,
+  bot,
+  owner,
+  reactAndReply,
+  isCommand,
+  isOwner,
+  saveConfig,
 });
