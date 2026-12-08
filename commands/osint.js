@@ -25,6 +25,8 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 const log = require("../utils/logger");
+const PhoneNumber = require("libphonenumber-js");
+const validator = require("validator");
 
 // Arquivo de sites customizados
 const CUSTOM_SITES_FILE = path.join(__dirname, "..", "data", "custom-sites.json");
@@ -216,6 +218,208 @@ function formatResults(username, results, toolName) {
 
   text += `📊 Total verificado: ${total} sites\n`;
   text += `⏱️ ${new Date().toLocaleTimeString("pt-BR")}`;
+
+  return text;
+}
+
+// ==================== PHONE OSINT ====================
+async function phoneOSINT(phoneNumber, countryCode = "BR") {
+  try {
+    // Parse do número
+    const phone = PhoneNumber.parsePhoneNumberFromString(phoneNumber, countryCode);
+
+    if (!phone || !phone.isValid()) {
+      return { valid: false, error: "Número de telefone inválido" };
+    }
+
+    const formatted = {
+      international: phone.formatInternational(),
+      national: phone.formatNational(),
+      e164: phone.format("E.164"),
+      rfc3966: phone.format("RFC3966"),
+    };
+
+    const info = {
+      valid: true,
+      country: phone.getCountry(),
+      countryCallingCode: phone.getCountryCallingCode(),
+      type: PhoneNumber.getNumberType(phone) || "DESCONHECIDO",
+      isPossible: phone.isPossible(),
+      isValid: phone.isValid(),
+      carrier: phone.getCarrierCode() || "Não identificado",
+      timezone: phone.getTimezone() || [],
+      regionCode: phone.getRegionCode(),
+      formatted,
+    };
+
+    // Tipo legível
+    const typeNames = {
+      FIXED_LINE: "Fixo",
+      MOBILE: "Celular",
+      FIXED_LINE_OR_MOBILE: "Fixo ou Celular",
+      TOLL_FREE: "0800/Gratuito",
+      PREMIUM_RATE: "Premium",
+      SHARED_COST: "Custo compartilhado",
+      VOIP: "VoIP",
+      PERSONAL_NUMBER: "Número pessoal",
+      PAGER: "Pager",
+      UAN: "UAN",
+      VOICEMAIL: "Voicemail",
+      UNKNOWN: "Desconhecido",
+    };
+
+    info.typeName = typeNames[info.type] || info.type;
+
+    return info;
+  } catch (e) {
+    return { valid: false, error: e.message };
+  }
+}
+
+// ==================== EMAIL OSINT ====================
+function emailOSINT(email) {
+  const result = {
+    email: email.toLowerCase(),
+    valid: false,
+    format: {},
+    domain: {},
+    mx: [],
+    disposable: false,
+    role: false,
+    deliverable: null,
+  };
+
+  // Validação básica de formato
+  result.valid = validator.isEmail(email);
+
+  if (!result.valid) {
+    result.error = "Formato de email inválido";
+    return result;
+  }
+
+  const [localPart, domain] = email.split("@");
+
+  // Info do formato
+  result.format = {
+    localPart,
+    domain,
+    length: email.length,
+    hasPlus: localPart.includes("+"),
+    hasDots: localPart.includes("."),
+    subaddressing: localPart.split("+")[0] || localPart,
+  };
+
+  // Info do domínio
+  result.domain = {
+    name: domain,
+    tld: domain.split(".").pop(),
+    sld: domain.split(".")[0],
+    isCommonProvider: isCommonProvider(domain),
+  };
+
+  // Verifica se é provedor comum
+  function isCommonProvider(domain) {
+    const providers = [
+      "gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "yahoo.com.br",
+      "icloud.com", "protonmail.com", "proton.me", "live.com", "msn.com",
+      "bol.com.br", "uol.com.br", "terra.com.br", "globo.com", "ig.com.br",
+      "r7.com", "aol.com", "zoho.com", "yandex.com", "mail.ru",
+    ];
+    return providers.includes(domain.toLowerCase());
+  }
+
+  // Verifica se é email de role (admin, support, etc)
+  const rolePrefixes = ["admin", "support", "info", "contact", "sales", "marketing", "help", "billing", "noreply", "no-reply", "webmaster", "postmaster", "hostmaster", "abuse", "security"];
+  result.role = rolePrefixes.some(prefix => localPart.toLowerCase().startsWith(prefix));
+
+  // Verifica domínios descartáveis conhecidos
+  const disposableDomains = [
+    "tempmail.com", "10minutemail.com", "guerrillamail.com", "mailinator.com",
+    "throwaway.email", "temp-mail.org", "fakeinbox.com", "trashmail.com",
+    "yopmail.com", "dispostable.com", "maildrop.cc", "getnada.com",
+  ];
+  result.disposable = disposableDomains.includes(domain.toLowerCase());
+
+  // MX records (simulação - precisa de DNS real)
+  result.mx = [`mx.${domain}`, `mail.${domain}`, `smtp.${domain}`];
+
+  return result;
+}
+
+// Formata telefone para WhatsApp
+function formatPhoneResults(phoneInfo) {
+  if (!phoneInfo.valid) {
+    return `❌ *Telefone Inválido*\n\n${phoneInfo.error}`;
+  }
+
+  const typeEmoji = {
+    "Celular": "📱",
+    "Fixo": "☎️",
+    "VoIP": "🌐",
+    "0800/Gratuito": "🆓",
+    "Premium": "💎",
+    "Desconhecido": "❓",
+  };
+
+  const emoji = typeEmoji[phoneInfo.typeName] || "📞";
+
+  let text = `${emoji} *OSINT - Telefone*\n\n`;
+  text += `📞 *Número:* ${phoneInfo.formatted.international}\n`;
+  text += `📍 *País:* ${phoneInfo.country} (+${phoneInfo.countryCallingCode})\n`;
+  text += `📋 *Tipo:* ${phoneInfo.typeName}\n`;
+  text += `✅ *Válido:* ${phoneInfo.isValid ? "Sim" : "Não"}\n`;
+  text += `📡 *Possível:* ${phoneInfo.isPossible ? "Sim" : "Não"}\n`;
+  text += `🏢 *Operadora:* ${phoneInfo.carrier}\n`;
+
+  if (phoneInfo.timezone.length > 0) {
+    text += `🕐 *Fuso(s):* ${phoneInfo.timezone.join(", ")}\n`;
+  }
+
+  text += `\n📎 *Formatos:*\n`;
+  text += `• Internacional: \`${phoneInfo.formatted.international}\`\n`;
+  text += `• Nacional: \`${phoneInfo.formatted.national}\`\n`;
+  text += `• E.164: \`${phoneInfo.formatted.e164}\`\n`;
+  text += `• RFC3966: \`${phoneInfo.formatted.rfc3966}\`\n`;
+
+  text += `\n💡 *WhatsApp Link:*\n`;
+  text += `https://wa.me/${phoneInfo.formatted.e164.replace("+", "")}`;
+
+  return text;
+}
+
+// Formata email para WhatsApp
+function formatEmailResults(emailInfo) {
+  if (!emailInfo.valid) {
+    return `❌ *Email Inválido*\n\n${emailInfo.error}`;
+  }
+
+  let text = `📧 *OSINT - Email*\n\n`;
+  text += `✉️ *Email:* \`${emailInfo.email}\`\n`;
+  text += `✅ *Formato válido:* Sim\n\n`;
+
+  text += `📍 *Domínio:* ${emailInfo.domain.name}\n`;
+  text += `🔧 *TLD:* .${emailInfo.domain.tld}\n`;
+  text += `🏢 *Provedor comum:* ${emailInfo.domain.isCommonProvider ? "✅ Sim" : "❌ Não"}\n\n`;
+
+  text += `🔍 *Análise:*\n`;
+  text += `• Subaddressing (+): ${emailInfo.format.hasPlus ? "✅ Sim" : "❌ Não"}\n`;
+  text += `• Dots no local: ${emailInfo.format.hasDots ? "✅ Sim" : "❌ Não"}\n`;
+  text += `• Email de role (admin/support): ${emailInfo.role ? "⚠️ Sim" : "✅ Não"}\n`;
+  text += `• Descartável (temp): ${emailInfo.disposable ? "⚠️ Sim" : "✅ Não"}\n\n`;
+
+  if (emailInfo.format.subaddressing && emailInfo.format.subaddressing !== emailInfo.format.localPart) {
+    text += `🔧 *Endereço base:* \`${emailInfo.format.subaddressing}@${emailInfo.domain.name}\`\n\n`;
+  }
+
+  text += `📮 *Registros MX prováveis:*\n`;
+  emailInfo.mx.slice(0, 3).forEach(mx => {
+    text += `• ${mx}\n`;
+  });
+
+  text += `\n💡 *Dicas:*\n`;
+  text += `• Use \`${emailInfo.format.subaddressing}+tag@${emailInfo.domain.name}\` para filtrar\n`;
+  if (emailInfo.disposable) text += `• ⚠️ Email descartável - não use para contas importantes\n`;
+  if (emailInfo.role) text += `• ⚠️ Email de função - pode ser compartilhado\n`;
 
   return text;
 }
@@ -462,5 +666,63 @@ module.exports = (client, { prefix, bot, owner, reactAndReply, isCommand, isOwne
     const results = await manualSearch(username, targetSites);
     const text = formatResults(username, results, "CheckUser");
     return reactAndReply(msg, "✅", text);
+  });
+
+  // ==================== /phone (OSINT Telefone) ====================
+  client.on("message", async (msg) => {
+    if (!isCommand(msg, "phone")) return;
+
+    const args = msg.body.split(" ").slice(1);
+    if (!args[0]) {
+      return reactAndReply(msg, "❌", `Uso: ${prefix}phone <numero>\nExemplos:\n${prefix}phone +5511999999999\n${prefix}phone 11999999999\n${prefix}phone 5511999999999`);
+    }
+
+    const phoneNumber = args.join(" ");
+    log.cmd(msg.from, `phone ${phoneNumber}`);
+
+    await reactAndReply(msg, "📞", `Analisando telefone *${phoneNumber}*...`);
+
+    try {
+      // Detecta código do país se não tiver +
+      let countryCode = "BR";
+      if (phoneNumber.startsWith("+")) {
+        // Tenta extrair do número
+        const parsed = PhoneNumber.parsePhoneNumberFromString(phoneNumber);
+        if (parsed) countryCode = parsed.country || "BR";
+      }
+
+      const info = await phoneOSINT(phoneNumber, countryCode);
+      const text = formatPhoneResults(info);
+      return reactAndReply(msg, info.valid ? "✅" : "❌", text);
+
+    } catch (e) {
+      log.error("Erro Phone OSINT:", e.message);
+      return reactAndReply(msg, "❌", `Erro ao analisar: ${e.message}`);
+    }
+  });
+
+  // ==================== /email (OSINT Email) ====================
+  client.on("message", async (msg) => {
+    if (!isCommand(msg, "email")) return;
+
+    const args = msg.body.split(" ").slice(1);
+    if (!args[0]) {
+      return reactAndReply(msg, "❌", `Uso: ${prefix}email <email>\nExemplo: ${prefix}email usuario@gmail.com`);
+    }
+
+    const email = args[0].toLowerCase();
+    log.cmd(msg.from, `email ${email}`);
+
+    await reactAndReply(msg, "📧", `Analisando email *${email}*...`);
+
+    try {
+      const info = emailOSINT(email);
+      const text = formatEmailResults(info);
+      return reactAndReply(msg, info.valid ? "✅" : "❌", text);
+
+    } catch (e) {
+      log.error("Erro Email OSINT:", e.message);
+      return reactAndReply(msg, "❌", `Erro ao analisar: ${e.message}`);
+    }
   });
 };

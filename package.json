@@ -2,9 +2,11 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@google/generative-ai": "^0.24.1",
+    "libphonenumber-js": "^1.13.18",
     "ollama": "^0.6.4",
     "openai": "^7.71.0",
     "qrcode-terminal": "^0.12.0",
+    "validator": "^13.15.35",
     "whatsapp-web.js": "^1.34.8"
   },
   "devDependencies": {
