@@ -15,7 +15,8 @@ const util = require("util");
 const CONFIG = {
   saveToFile: true,
   logDir: path.join(process.cwd(), "logs"),
-  logFile: "whatsbot.log",
+  logFilePrefix: "whatsbot",
+  maxLogFiles: 5, // Máximo de arquivos de log a manter
   whatsappBatchDelay: 2500, // Agrupa logs a cada 2.5s para evitar ban/flood
   maxQueueSize: 100,
   ignoredInWhatsApp: ["DEBUG", "QR"], // Níveis que não poluem o grupo do WhatsApp
@@ -70,15 +71,46 @@ let logsGroupId = null;
 let logsQueue = [];
 let batchTimer = null;
 let isSendingBatch = false;
+let currentLogFile = null; // Arquivo de log da sessão atual
 
-// Garante que a pasta de logs exista
+// Garante que a pasta de logs exista e limpa logs antigos
 if (CONFIG.saveToFile) {
   try {
     if (!fs.existsSync(CONFIG.logDir)) {
       fs.mkdirSync(CONFIG.logDir, { recursive: true });
     }
+    // Gera nome do arquivo com timestamp da sessão
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_");
+    currentLogFile = path.join(CONFIG.logDir, `${CONFIG.logFilePrefix}_${timestamp}.log`);
+    // Limpa logs antigos mantendo apenas os últimos N
+    cleanupOldLogs();
   } catch {
     CONFIG.saveToFile = false;
+  }
+}
+
+/**
+ * Remove arquivos de log antigos, mantendo apenas os mais recentes
+ */
+function cleanupOldLogs() {
+  try {
+    const files = fs.readdirSync(CONFIG.logDir)
+      .filter(f => f.startsWith(`${CONFIG.logFilePrefix}_`) && f.endsWith(".log"))
+      .map(f => ({
+        name: f,
+        path: path.join(CONFIG.logDir, f),
+        time: fs.statSync(path.join(CONFIG.logDir, f)).mtime.getTime()
+      }))
+      .sort((a, b) => b.time - a.time); // Mais recentes primeiro
+
+    // Remove arquivos além do limite
+    if (files.length > CONFIG.maxLogFiles) {
+      for (let i = CONFIG.maxLogFiles; i < files.length; i++) {
+        fs.unlinkSync(files[i].path);
+      }
+    }
+  } catch {
+    // Silencia erros de limpeza
   }
 }
 
@@ -132,10 +164,9 @@ function formatIdentity(value) {
 }
 
 function writeToFile(plainLine) {
-  if (!CONFIG.saveToFile) return;
+  if (!CONFIG.saveToFile || !currentLogFile) return;
   try {
-    const filePath = path.join(CONFIG.logDir, CONFIG.logFile);
-    fs.appendFileSync(filePath, `${plainLine}\n`, "utf8");
+    fs.appendFileSync(currentLogFile, `${plainLine}\n`, "utf8");
   } catch {
     // Silencia erros de I/O para não travar o bot
   }
