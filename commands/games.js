@@ -21,7 +21,7 @@
  */
 
 const log = require("../utils/logger");
-const formatWhatsAppBox = require("../utils/whatsappBox");
+const formatWhatsAppMenu = require("../utils/whatsappMenu");
 
 module.exports = (client, { prefix, reactAndReply, isCommand }) => {
   const games = {
@@ -73,17 +73,28 @@ Minha escolha: *${botEscolha}*
     if (isCommand(msg, "jogos") || isCommand(msg, "jogo")) {
       log.cmd(msg.from, "jogos");
 
-      const menu = formatWhatsAppBox("Jogos rápidos", [
-        "Escolha uma opção.",
-        { section: "Sorteios" },
-        `${prefix}dado · Lançar um dado de 1 a 6`,
-        `${prefix}moeda · Sortear cara ou coroa`,
-        `${prefix}numero · Sortear um número de 1 a 100`,
-        `${prefix}pergunta · Receber uma resposta aleatória`,
-        { section: "Desafio" },
-        `${prefix}rps <opção> · Pedra, papel ou tesoura`,
-        `Exemplo: ${prefix}rps pedra`,
-      ]);
+      const menu = formatWhatsAppMenu(
+        "Jogos rápidos",
+        [
+          {
+            title: "Sorteios",
+            items: [
+              { command: `${prefix}dado`, description: "Lançar um dado de 1 a 6" },
+              { command: `${prefix}moeda`, description: "Sortear cara ou coroa" },
+              { command: `${prefix}numero`, description: "Sortear um número de 1 a 100" },
+              { command: `${prefix}pergunta`, description: "Receber uma resposta aleatória" },
+            ],
+          },
+          {
+            title: "Desafio",
+            items: [
+              { command: `${prefix}rps <opção>`, description: "Pedra, papel ou tesoura" },
+              { note: `Exemplo: ${prefix}rps pedra` },
+            ],
+          },
+        ],
+        { subtitle: "Escolha uma opção" },
+      );
       return reactAndReply(msg, "🎮", menu);
     }
 

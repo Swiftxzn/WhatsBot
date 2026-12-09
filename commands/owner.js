@@ -21,7 +21,7 @@
  */
 
 const log = require("../utils/logger");
-const formatWhatsAppBox = require("../utils/whatsappBox");
+const formatWhatsAppMenu = require("../utils/whatsappMenu");
 
 module.exports = (client, {
   prefix,
@@ -37,30 +37,50 @@ module.exports = (client, {
   config,
 }) => {
   // Helper para gerar menu do dono
-  const ownerMenu = (p) => formatWhatsAppBox(`${bot.name} · Administração`, [
-    "Central de controle do proprietário.",
-    { section: "Configurações" },
-    `${p}prefix <novo> · Alterar o prefixo (até 3 caracteres)`,
-    `${p}nome <novo> · Alterar o nome do bot`,
-    `${p}foto · Atualizar a foto do perfil`,
-    `${p}setdono <número> · Alterar o número do proprietário`,
-    { section: "Respostas automáticas" },
-    `${p}autoreply on/off · Respostas a mensagens`,
-    `${p}autoview on/off · Confirmação de leitura`,
-    `${p}autocall on/off · Resposta a ligações`,
-    `${p}autoaudio on/off · Resposta a áudios`,
-    `${p}ia · Configurar a inteligência artificial`,
-    { section: "Sistema" },
-    `${p}status · Consultar o status do bot`,
-    `${p}reiniciar · Reiniciar o bot`,
-    `${p}limparlocks · Limpar locks do Puppeteer`,
-    { section: "Status dos recursos" },
-    `Respostas automáticas: ${state.autoRepliesEnabled ? "ATIVADAS" : "DESATIVADAS"}`,
-    `Confirmação de leitura: ${state.autoViewEnabled ? "ATIVADA" : "DESATIVADA"}`,
-    `Resposta a ligações: ${state.autoCallReplyEnabled ? "ATIVADA" : "DESATIVADA"}`,
-    `Resposta a áudios: ${state.autoAudioReplyEnabled ? "ATIVADA" : "DESATIVADA"}`,
-    `IA conversacional: ${config.ai?.enabled ? "ATIVADA" : "DESATIVADA"}`,
-  ]);
+  const ownerMenu = (p) =>
+    formatWhatsAppMenu(
+      `${bot.name} · Administração`,
+      [
+        {
+          title: "Configurações",
+          items: [
+            { command: `${p}prefix <novo>`, description: "Alterar o prefixo (até 3 caracteres)" },
+            { command: `${p}nome <novo>`, description: "Alterar o nome do bot" },
+            { command: `${p}foto`, description: "Atualizar a foto do perfil" },
+            { command: `${p}setdono <número>`, description: "Alterar o número do proprietário" },
+          ],
+        },
+        {
+          title: "Respostas automáticas",
+          items: [
+            { command: `${p}autoreply on/off`, description: "Respostas a mensagens" },
+            { command: `${p}autoview on/off`, description: "Confirmação de leitura" },
+            { command: `${p}autocall on/off`, description: "Resposta a ligações" },
+            { command: `${p}autoaudio on/off`, description: "Resposta a áudios" },
+            { command: `${p}ia`, description: "Configurar a inteligência artificial" },
+          ],
+        },
+        {
+          title: "Sistema",
+          items: [
+            { command: `${p}status`, description: "Consultar o status do bot" },
+            { command: `${p}reiniciar`, description: "Reiniciar o bot" },
+            { command: `${p}limparlocks`, description: "Limpar locks do Puppeteer" },
+          ],
+        },
+        {
+          title: "Status dos recursos",
+          items: [
+            { label: "Respostas automáticas", value: state.autoRepliesEnabled ? "ATIVADAS" : "DESATIVADAS" },
+            { label: "Confirmação de leitura", value: state.autoViewEnabled ? "ATIVADA" : "DESATIVADA" },
+            { label: "Resposta a ligações", value: state.autoCallReplyEnabled ? "ATIVADA" : "DESATIVADA" },
+            { label: "Resposta a áudios", value: state.autoAudioReplyEnabled ? "ATIVADA" : "DESATIVADA" },
+            { label: "IA conversacional", value: config.ai?.enabled ? "ATIVADA" : "DESATIVADA" },
+          ],
+        },
+      ],
+      { subtitle: "Central de controle do proprietário" },
+    );
 
   // /menu (apenas dono - mostra menu admin)
   client.on("message", async (msg) => {
@@ -73,27 +93,40 @@ module.exports = (client, {
   client.on("message", async (msg) => {
     if (!isCommand(msg, "dono")) return;
     log.cmd(msg.from, "dono");
-    const donoInfo = formatWhatsAppBox("Proprietário do bot", [
-      `Nome: ${owner.name}`,
-      `Número: ${owner.number.replace("@c.us", "")}`,
-      ...(owner.lid ? [`Identificador: ${owner.lid}`] : []),
-      { section: "Comandos administrativos" },
-      "Disponíveis apenas para o proprietário.",
-      `${prefix}prefix <novo> · Alterar o prefixo (até 3 caracteres)`,
-      `${prefix}nome <novo> · Alterar o nome do bot`,
-      `${prefix}foto · Atualizar a foto do perfil`,
-      `${prefix}setdono <número> · Alterar o número do proprietário`,
-      `${prefix}autoreply on/off · Respostas a mensagens`,
-      `${prefix}autoview on/off · Confirmação de leitura`,
-      `${prefix}autocall on/off · Resposta a ligações`,
-      `${prefix}autoaudio on/off · Resposta a áudios`,
-      `${prefix}ia · Configurar a inteligência artificial`,
-      `${prefix}status · Consultar o status do bot`,
-      `${prefix}reiniciar · Reiniciar o bot`,
-      `${prefix}limparlocks · Limpar os locks do Puppeteer`,
-      { section: "Bot" },
-      `Nome: ${bot.name}`,
-      `Prefixo: ${prefix}`,
+    const donoInfo = formatWhatsAppMenu("Proprietário do bot", [
+      {
+        title: "Contato",
+        items: [
+          { label: "Nome", value: owner.name },
+          { label: "Número", value: owner.number.replace("@c.us", "") },
+          ...(owner.lid ? [{ label: "Identificador", value: owner.lid }] : []),
+        ],
+      },
+      {
+        title: "Comandos administrativos",
+        items: [
+          { note: "Disponíveis apenas para o proprietário." },
+          { command: `${prefix}prefix <novo>`, description: "Alterar o prefixo (até 3 caracteres)" },
+          { command: `${prefix}nome <novo>`, description: "Alterar o nome do bot" },
+          { command: `${prefix}foto`, description: "Atualizar a foto do perfil" },
+          { command: `${prefix}setdono <número>`, description: "Alterar o número do proprietário" },
+          { command: `${prefix}autoreply on/off`, description: "Respostas a mensagens" },
+          { command: `${prefix}autoview on/off`, description: "Confirmação de leitura" },
+          { command: `${prefix}autocall on/off`, description: "Resposta a ligações" },
+          { command: `${prefix}autoaudio on/off`, description: "Resposta a áudios" },
+          { command: `${prefix}ia`, description: "Configurar a inteligência artificial" },
+          { command: `${prefix}status`, description: "Consultar o status do bot" },
+          { command: `${prefix}reiniciar`, description: "Reiniciar o bot" },
+          { command: `${prefix}limparlocks`, description: "Limpar os locks do Puppeteer" },
+        ],
+      },
+      {
+        title: "Bot",
+        items: [
+          { label: "Nome", value: bot.name },
+          { label: "Prefixo", value: prefix },
+        ],
+      },
     ]);
 
     return reactAndReply(msg, "👑", donoInfo);
@@ -245,21 +278,33 @@ module.exports = (client, {
     const mem = process.memoryUsage();
     const uptimeStr = `${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
     const memStr = `${(mem.heapUsed / 1024 / 1024).toFixed(2)} / ${(mem.heapTotal / 1024 / 1024).toFixed(2)} MB`;
-    const status = formatWhatsAppBox(`${bot.name} · Status`, [
-      { section: "Identificação" },
-      `Prefixo: ${prefix}`,
-      `Proprietário: ${owner.name}`,
-      `Tempo ativo: ${uptimeStr}`,
-      { section: "Sistema" },
-      `Memória (heap): ${memStr}`,
-      `Node.js: ${process.version}`,
-      `Plataforma: ${process.platform}`,
-      { section: "Recursos" },
-      `Respostas automáticas: ${state.autoRepliesEnabled ? "ATIVADAS" : "DESATIVADAS"}`,
-      `Confirmação de leitura: ${state.autoViewEnabled ? "ATIVADA" : "DESATIVADA"}`,
-      `Resposta a ligações: ${state.autoCallReplyEnabled ? "ATIVADA" : "DESATIVADA"}`,
-      `Resposta a áudios: ${state.autoAudioReplyEnabled ? "ATIVADA" : "DESATIVADA"}`,
-      `IA conversacional: ${config.ai?.enabled ? "ATIVADA" : "DESATIVADA"}`,
+    const status = formatWhatsAppMenu(`${bot.name} · Status`, [
+      {
+        title: "Identificação",
+        items: [
+          { label: "Prefixo", value: prefix },
+          { label: "Proprietário", value: owner.name },
+          { label: "Tempo ativo", value: uptimeStr },
+        ],
+      },
+      {
+        title: "Sistema",
+        items: [
+          { label: "Memória (heap)", value: memStr },
+          { label: "Node.js", value: process.version },
+          { label: "Plataforma", value: process.platform },
+        ],
+      },
+      {
+        title: "Recursos",
+        items: [
+          { label: "Respostas automáticas", value: state.autoRepliesEnabled ? "ATIVADAS" : "DESATIVADAS" },
+          { label: "Confirmação de leitura", value: state.autoViewEnabled ? "ATIVADA" : "DESATIVADA" },
+          { label: "Resposta a ligações", value: state.autoCallReplyEnabled ? "ATIVADA" : "DESATIVADA" },
+          { label: "Resposta a áudios", value: state.autoAudioReplyEnabled ? "ATIVADA" : "DESATIVADAS" },
+          { label: "IA conversacional", value: config.ai?.enabled ? "ATIVADA" : "DESATIVADA" },
+        ],
+      },
     ]);
     return reactAndReply(msg, "📊", status);
   });

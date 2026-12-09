@@ -247,7 +247,7 @@ WhatsBot/
 ├── node_modules/
 ├── utils/
 │   ├── logger.js        # Logger colorido com símbolos
-│   ├── whatsappBox.js   # Caixas ASCII para WhatsApp
+│   ├── whatsappMenu.js  # Menus responsivos com formatação do WhatsApp
 │   └── ...
 └── commands/            # Módulos de comandos (injeção de dependência)
     ├── general.js       # /ping, /info, /menu, /bot, /meuoid

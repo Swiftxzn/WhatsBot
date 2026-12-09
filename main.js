@@ -28,8 +28,9 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrcode = require("qrcode-terminal");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const log = require("./utils/logger");
-const formatWhatsAppBox = require("./utils/whatsappBox");
+const formatWhatsAppMenu = require("./utils/whatsappMenu");
 
 const config = JSON.parse(
   fs.readFileSync(path.join(__dirname, "config.json"), "utf8"),
@@ -132,10 +133,11 @@ function cleanupLocks() {
 
 cleanupLocks();
 
-const sessionPath = path.join(__dirname, "session");
+const sessionPath = path.join(os.tmpdir(), "whatsapp-bot-session-" + process.pid);
+const userDataDir = path.join(os.tmpdir(), "whatsapp-bot-chrome-" + process.pid);
 
 const client = new Client({
-  authStrategy: new LocalAuth({ dataPath: sessionPath }),
+  authStrategy: new LocalAuth({ dataPath: sessionPath, clientId: "whatsbot" }),
   puppeteer: {
     headless: true,
     args: [
@@ -149,7 +151,8 @@ const client = new Client({
       '--disable-web-security',
       '--disable-features=VizDisplayCompositor',
       '--ignore-certificate-errors',
-      '--ignore-ssl-errors'
+      '--ignore-ssl-errors',
+      '--user-data-dir=' + userDataDir
     ]
   },
   webVersionCache: {
@@ -248,21 +251,32 @@ client.on("ready", async () => {
       },
     ];
 
-    const featureLines = features.flatMap((feature) => [
-      `${feature.status} ${feature.name}`,
-      `  └─ ${feature.detail}`,
-    ]);
-    const startupMessage = formatWhatsAppBox(`${bot.name} — BOT ONLINE`, [
-      { section: "Sistema" },
-      `Horário: ${new Date().toLocaleString("pt-BR")}`,
-      `Uptime: ${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`,
-      `Memória usada: ${memMB} MB`,
-      `Prefixo: ${prefix}`,
-      `IA: ${aiInfo}`,
-      { section: "Recursos e funções" },
-      ...featureLines,
-      { section: "Ajuda" },
-      `Use ${prefix}menu para consultar os comandos.`,
+    const startupMessage = formatWhatsAppMenu(`${bot.name} — BOT ONLINE`, [
+      {
+        title: "Sistema",
+        items: [
+          { label: "Horário", value: new Date().toLocaleString("pt-BR") },
+          {
+            label: "Uptime",
+            value: `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`,
+          },
+          { label: "Memória usada", value: `${memMB} MB` },
+          { label: "Prefixo", value: prefix },
+          { label: "IA", value: aiInfo },
+        ],
+      },
+      {
+        title: "Recursos e funções",
+        items: features.map((feature) => ({
+          status: feature.status,
+          name: feature.name,
+          detail: feature.detail,
+        })),
+      },
+      {
+        title: "Ajuda",
+        items: [{ text: `Use *${prefix}menu* para consultar os comandos.` }],
+      },
     ]);
 
     await client.sendMessage(owner.number, startupMessage);

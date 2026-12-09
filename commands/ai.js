@@ -22,7 +22,7 @@
  */
 
 const log = require("../utils/logger");
-const formatWhatsAppBox = require("../utils/whatsappBox");
+const formatWhatsAppMenu = require("../utils/whatsappMenu");
 const https = require("https");
 
 let OpenAI, Anthropic, GoogleGenAI, Ollama;
@@ -115,6 +115,104 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
   initClients();
 
   // ============================================
+  // MEMÓRIA DE CONVERSA (HISTÓRICO POR USUÁRIO)
+  // ============================================
+  const conversationHistory = new Map(); // senderId -> Array<{role, content, timestamp}>
+  const MAX_HISTORY_MESSAGES = 20; // Máximo de mensagens no histórico (10 user + 10 assistant)
+  const HISTORY_TTL = 1000 * 60 * 60 * 24; // 24 horas de TTL
+
+  function getHistory(senderId) {
+    const history = conversationHistory.get(senderId) || [];
+    const now = Date.now();
+    // Remove mensagens antigas (TTL)
+    const validHistory = history.filter(msg => now - msg.timestamp < HISTORY_TTL);
+    if (validHistory.length !== history.length) {
+      conversationHistory.set(senderId, validHistory);
+    }
+    return validHistory;
+  }
+
+  function addToHistory(senderId, role, content) {
+    let history = conversationHistory.get(senderId) || [];
+    history.push({ role, content, timestamp: Date.now() });
+    // Mantém apenas as últimas N mensagens
+    if (history.length > MAX_HISTORY_MESSAGES) {
+      history = history.slice(-MAX_HISTORY_MESSAGES);
+    }
+    conversationHistory.set(senderId, history);
+  }
+
+  function clearHistory(senderId) {
+    conversationHistory.delete(senderId);
+  }
+
+  // Limpa históricos expirados periodicamente
+  setInterval(() => {
+    const now = Date.now();
+    for (const [senderId, history] of conversationHistory.entries()) {
+      const valid = history.filter(msg => now - msg.timestamp < HISTORY_TTL);
+      if (valid.length === 0) {
+        conversationHistory.delete(senderId);
+      } else if (valid.length !== history.length) {
+        conversationHistory.set(senderId, valid);
+      }
+    }
+  }, 1000 * 60 * 60); // A cada 1 hora
+
+  // ============================================
+  // SISTEMA DE BATCHING DE MENSAGENS
+  // ============================================
+  const messageBatches = new Map(); // senderId -> { messages: [], timer: null }
+  const BATCH_DELAY = 3000; // 3 segundos para agrupar mensagens
+
+  function flushBatch(senderId) {
+    const batch = messageBatches.get(senderId);
+    if (!batch || batch.messages.length === 0) return;
+
+    const combinedMessage = batch.messages.join(" | ");
+    batch.messages = [];
+    if (batch.timer) {
+      clearTimeout(batch.timer);
+      batch.timer = null;
+    }
+    messageBatches.delete(senderId);
+
+    // Processa a mensagem combinada
+    processAIMessage(senderId, combinedMessage);
+  }
+
+  function addToBatch(senderId, text) {
+    let batch = messageBatches.get(senderId);
+    if (!batch) {
+      batch = { messages: [], timer: null };
+      messageBatches.set(senderId, batch);
+    }
+    batch.messages.push(text);
+
+    // Reseta o timer
+    if (batch.timer) clearTimeout(batch.timer);
+    batch.timer = setTimeout(() => flushBatch(senderId), BATCH_DELAY);
+  }
+
+  async function processAIMessage(senderId, text) {
+    const senderNumber = senderId;
+    const response = await generateAIResponse(text, senderNumber);
+
+    if (response) {
+      try {
+        const chat = await client.getChatById(senderId);
+        await chat.sendStateTyping();
+        await chat.sendMessage(response);
+        const aiConfig = config.ai || {};
+        log.ai(aiConfig.provider, aiConfig.model, response);
+        await chat.clearState();
+      } catch (e) {
+        log.error("Erro ao enviar resposta da IA:", e.message);
+      }
+    }
+  }
+
+  // ============================================
   // FUNÇÃO PARA GERAR RESPOSTA COM IA
   // ============================================
   async function generateAIResponse(message, senderNumber = null) {
@@ -124,19 +222,43 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
     // Para Ollama não precisa de API key
     if (aiConfig.provider !== "ollama" && !aiConfig.apiKey) return null;
 
-    // Verifica se tem prompt personalizado para este número
+    // Verifica se tem prompt personalizado para este número/LID
     let systemPrompt = aiConfig.systemPrompt || "Você é um assistente útil.";
     if (senderNumber && config.customPrompts) {
-      const cleanNumber = senderNumber.replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
-      for (const [num, prompt] of Object.entries(config.customPrompts)) {
-        const cleanConfigNum = num.replace(/\D/g, "");
-        if (cleanNumber === cleanConfigNum || cleanNumber.endsWith(cleanConfigNum) || cleanConfigNum.endsWith(cleanNumber)) {
-          systemPrompt = prompt;
-          log.debug(`Usando prompt personalizado para ${senderNumber}`);
-          break;
+      // Tenta match exato primeiro (incluindo @lid, @c.us)
+      if (config.customPrompts[senderNumber]) {
+        systemPrompt = config.customPrompts[senderNumber];
+        log.debug(`Usando prompt personalizado (match exato) para ${senderNumber}`);
+      } else {
+        // Fallback: tenta match apenas por dígitos
+        const cleanNumber = senderNumber.replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
+        for (const [num, prompt] of Object.entries(config.customPrompts)) {
+          const cleanConfigNum = num.replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
+          if (cleanNumber === cleanConfigNum || cleanNumber.endsWith(cleanConfigNum) || cleanConfigNum.endsWith(cleanNumber)) {
+            systemPrompt = prompt;
+            log.debug(`Usando prompt personalizado (match por dígitos) para ${senderNumber}`);
+            break;
+          }
         }
       }
+
+    // Adiciona data/hora atual
+    const now = new Date();
+    const dataAtual = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const horaAtual = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    systemPrompt += `\n\n[DATA/HORA ATUAL: ${dataAtual} às ${horaAtual}]`;
+
+    // Busca web se precisar de info atual
+    const needsCurrentInfo = /(hoje|agora|atual|notícias?|preço|valor|cotação|tempo|clima|resultado|jogo|eleição|2024|2025|2026|última|recente|nova|novo)/i.test(message);
+    if (needsCurrentInfo) {
+      log.debug("Buscando info atual na web para:", message.substring(0, 50));
+      const searchResults = await webSearch(message);
+      systemPrompt += `\n\n[INFORMAÇÕES ATUAIS DA WEB]\n${searchResults}\n[FIM DAS INFORMAÇÕES]`;
     }
+
+    // Recupera histórico da conversa
+    const history = senderNumber ? getHistory(senderNumber) : [];
+    const historyMessages = history.map(h => ({ role: h.role, content: h.content }));
 
     const model = aiConfig.model || getDefaultModel(aiConfig.provider);
     const maxTokens = aiConfig.maxTokens ?? 500;
@@ -145,67 +267,104 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
     try {
       // OpenAI
       if (aiConfig.provider === "openai" && openaiClient) {
+        const messages = [
+          { role: "system", content: systemPrompt },
+          ...historyMessages,
+          { role: "user", content: message }
+        ];
         const completion = await openaiClient.chat.completions.create({
           model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: message }
-          ],
+          messages,
           max_tokens: maxTokens,
           temperature,
         });
+        const response = completion.choices[0]?.message?.content?.trim();
+        if (senderNumber && response) {
+          addToHistory(senderNumber, "user", message);
+          addToHistory(senderNumber, "assistant", response);
+        }
         log.ai("OpenAI", model, "Resposta gerada.");
-        return completion.choices[0]?.message?.content?.trim();
+        return response;
       }
 
       // Anthropic
       if (aiConfig.provider === "anthropic" && anthropicClient) {
+        const messages = [
+          ...historyMessages,
+          { role: "user", content: message }
+        ];
         const completion = await anthropicClient.messages.create({
           model,
           system: systemPrompt,
-          messages: [{ role: "user", content: message }],
+          messages,
           max_tokens: maxTokens,
           temperature,
         });
+        const response = completion.content[0]?.text?.trim();
+        if (senderNumber && response) {
+          addToHistory(senderNumber, "user", message);
+          addToHistory(senderNumber, "assistant", response);
+        }
         log.ai("Anthropic", model, "Resposta gerada.");
-        return completion.content[0]?.text?.trim();
+        return response;
       }
 
       // Google Gemini
       if (aiConfig.provider === "gemini" && geminiClient) {
+        // Para Gemini, construímos o contexto com histórico
+        let contextPrompt = systemPrompt;
+        if (historyMessages.length > 0) {
+          contextPrompt += "\n\n[HISTÓRICO DA CONVERSA]\n" +
+            historyMessages.map(m => `${m.role === 'user' ? 'Usuário' : 'Assistente'}: ${m.content}`).join("\n") +
+            "\n[FIM DO HISTÓRICO]";
+        }
+        contextPrompt += `\n\nUsuário: ${message}`;
+
         const chat = geminiClient.startChat({
           generationConfig: {
             maxOutputTokens: maxTokens,
             temperature,
           },
         });
-        const result = await chat.sendMessage(`${systemPrompt}\n\nUsuário: ${message}`);
+        const result = await chat.sendMessage(contextPrompt);
+        const response = result.response.text().trim();
+        if (senderNumber && response) {
+          addToHistory(senderNumber, "user", message);
+          addToHistory(senderNumber, "assistant", response);
+        }
         log.ai("Gemini", model, "Resposta gerada.");
-        return result.response.text().trim();
+        return response;
       }
 
-      // Ollama (local) - com busca web para info atual
+      // Ollama (local) - com histórico e busca web
       if (aiConfig.provider === "ollama" && ollamaClient) {
-        // Injeta data atual no prompt
+        // Injeta data/hora atual
         const now = new Date();
         const dataAtual = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         const horaAtual = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
         let contextPrompt = systemPrompt + `\n\n[DATA/HORA ATUAL: ${dataAtual} às ${horaAtual}]`;
 
-        // Detecta se precisa de info atual (datas, notícias, preços, etc)
+        // Busca web se precisar
         const needsCurrentInfo = /(hoje|agora|atual|notícias?|preço|valor|cotação|tempo|clima|resultado|jogo|eleição|2024|2025|2026|última|recente|nova|novo)/i.test(message);
-
         if (needsCurrentInfo) {
           log.debug("Buscando info atual na web para:", message.substring(0, 50));
           const searchResults = await webSearch(message);
           contextPrompt += `\n\n[INFORMAÇÕES ATUAIS DA WEB]\n${searchResults}\n[FIM DAS INFORMAÇÕES]`;
         }
 
+        // Adiciona histórico da conversa
+        if (historyMessages.length > 0) {
+          contextPrompt += "\n\n[HISTÓRICO DA CONVERSA]\n" +
+            historyMessages.map(h => `${h.role === 'user' ? 'Usuário' : 'Assistente'}: ${h.content}`).join("\n") +
+            "\n[FIM DO HISTÓRICO]";
+        }
+
         const response = await ollamaClient.chat({
           model: model,
           messages: [
             { role: "system", content: contextPrompt },
+            ...historyMessages,
             { role: "user", content: message }
           ],
           options: {
@@ -213,8 +372,13 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
             temperature,
           },
         });
+        const responseText = response.message.content.trim();
+        if (senderNumber && responseText) {
+          addToHistory(senderNumber, "user", message);
+          addToHistory(senderNumber, "assistant", responseText);
+        }
         log.ai("Ollama", model, "Resposta gerada.");
-        return response.message.content.trim();
+        return responseText;
       }
     } catch (e) {
       log.error(`Erro IA (${aiConfig.provider}):`, e.message);
@@ -234,7 +398,7 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
   }
 
   // ============================================
-  // HANDLER DE MENSAGENS PARA IA
+  // HANDLER DE MENSAGENS PARA IA (COM BATCHING)
   // ============================================
   client.on("message", async (msg) => {
     const aiConfig = config.ai || {};
@@ -272,28 +436,10 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
 
     // Log da mensagem recebida com número formatado
     log.msg(msg.from, text);
-    log.debug(`Processando IA: provider=${aiConfig.provider}, model=${aiConfig.model}, onlyPrivate=${aiConfig.onlyPrivate}`);
+    log.debug(`Processando IA (batch): provider=${aiConfig.provider}, model=${aiConfig.model}, onlyPrivate=${aiConfig.onlyPrivate}`);
 
-    try {
-      // Mostra "digitando..."
-      const chat = await msg.getChat();
-      await chat.sendStateTyping();
-
-      // Passa o número do remetente para verificar prompt personalizado
-      const senderNumber = msg.from;
-      const response = await generateAIResponse(text, senderNumber);
-
-      if (response) {
-        await msg.reply(response);
-        log.ai(aiConfig.provider, aiConfig.model, response);
-      } else {
-        log.warn("IA não retornou resposta");
-      }
-
-      await chat.clearState();
-    } catch (e) {
-      log.error("Erro handler IA:", e.message);
-    }
+    // Adiciona ao batch em vez de processar imediatamente
+    addToBatch(msg.from, text);
   });
 
   // ============================================
@@ -324,39 +470,84 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
           ? "Configurada"
           : "Não configurada";
 
-    const menu = formatWhatsAppBox("Configuração de IA", [
-      { section: "Estado atual" },
-      `Status: ${status}`,
-      `Provedor: ${currentProvider}`,
-      `Modelo: ${aiConfig.model || getDefaultModel(aiConfig.provider)}`,
-      `Chave de API: ${hasKey}`,
-      `Endereço do Ollama: ${aiConfig.ollamaHost || "http://localhost:11434"}`,
-      { section: "Provedores" },
-      "openai · Requer chave de API",
-      "anthropic · Requer chave de API",
-      "gemini · Google Gemini, requer chave",
-      "ollama · Modelo executado localmente",
-      { section: "Comandos" },
-      `${prefix}ia on/off · Ativar ou desativar a IA`,
-      `${prefix}ia provider <provedor> · Escolher o provedor`,
-      `${prefix}ia model <modelo> · Definir o modelo`,
-      `${prefix}ia key <chave> · Salvar a chave de API`,
-      `${prefix}ia prompt <texto> · Definir as instruções (padrão)`,
-      `${prefix}ia prompt-custom <num> <txt> · Prompt p/ número específico`,
-      `${prefix}ia prompt-custom-list · Lista prompts personalizados`,
-      `${prefix}ia prompt-custom-del <num> · Remove prompt personalizado`,
-      `${prefix}ia temp <0-2> · Ajustar a criatividade`,
-      `${prefix}ia tokens <número> · Definir o limite de tokens`,
-      `${prefix}ia ignore on/off · Ignorar comandos`,
-      `${prefix}ia private on/off · Responder apenas no privado`,
-      `${prefix}ia ollama-host <url> · Configurar o endereço local`,
-      { section: "Exemplos" },
-      `${prefix}ia provider gemini`,
-      `${prefix}ia model gemini-1.5-flash`,
-      `${prefix}ia temp 0.7`,
-      `${prefix}ia ollama-host http://localhost:11434`,
-      `${prefix}ia prompt-custom 5511999999999 Seja formal, use "senhor"`,
-      "Envie sua chave de API somente em uma conversa privada.",
+    const menu = formatWhatsAppMenu("Configuração de IA", [
+      {
+        title: "Estado atual",
+        items: [
+          { label: "Status", value: status },
+          { label: "Provedor", value: currentProvider },
+          { label: "Modelo", value: aiConfig.model || getDefaultModel(aiConfig.provider) },
+          { label: "Chave de API", value: hasKey },
+          {
+            label: "Endereço do Ollama",
+            value: aiConfig.ollamaHost || "http://localhost:11434",
+          },
+        ],
+      },
+      {
+        title: "Provedores",
+        items: [
+          { text: `*openai* — requer chave de API` },
+          { text: `*anthropic* — requer chave de API` },
+          { text: `*gemini* — Google Gemini, requer chave` },
+          { text: `*ollama* — modelo executado localmente` },
+        ],
+      },
+      {
+        title: "Comandos",
+        items: [
+          { command: `${prefix}ia on/off`, description: "Ativar ou desativar a IA" },
+          { command: `${prefix}ia provider <provedor>`, description: "Escolher o provedor" },
+          { command: `${prefix}ia model <modelo>`, description: "Definir o modelo" },
+          { command: `${prefix}ia key <chave>`, description: "Salvar a chave de API" },
+          { command: `${prefix}ia prompt <texto>`, description: "Definir as instruções padrão" },
+          {
+            command: `${prefix}ia prompt-custom <num> <txt>`,
+            description: "Definir prompt para um número específico",
+          },
+          {
+            command: `${prefix}ia prompt-custom-list`,
+            description: "Listar prompts personalizados",
+          },
+          {
+            command: `${prefix}ia prompt-custom-del <num>`,
+            description: "Remover prompt personalizado",
+          },
+          {
+            command: `${prefix}ia clear-history <num>`,
+            description: "Limpar histórico de conversa de um contato",
+          },
+          {
+            command: `${prefix}ia clear-history all`,
+            description: "Limpar TODOS os históricos de conversa",
+          },
+          { command: `${prefix}ia temp <0-2>`, description: "Ajustar a criatividade" },
+          { command: `${prefix}ia tokens <número>`, description: "Definir o limite de tokens" },
+          { command: `${prefix}ia ignore on/off`, description: "Ignorar comandos" },
+          {
+            command: `${prefix}ia private on/off`,
+            description: "Responder apenas no privado",
+          },
+          {
+            command: `${prefix}ia ollama-host <url>`,
+            description: "Configurar o endereço local",
+          },
+        ],
+      },
+      {
+        title: "Exemplos",
+        items: [
+          { note: `${prefix}ia provider gemini` },
+          { note: `${prefix}ia model gemini-1.5-flash` },
+          { note: `${prefix}ia temp 0.7` },
+          { note: `${prefix}ia ollama-host http://localhost:11434` },
+          { note: `${prefix}ia prompt-custom 5511999999999 Seja formal, use "senhor"` },
+        ],
+      },
+      {
+        title: "Segurança",
+        items: [{ note: "Envie sua chave de API somente em uma conversa privada." }],
+      },
     ]);
 
     return reactAndReply(msg, "🤖", menu);
@@ -504,6 +695,37 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
     return reactAndReply(msg, "ℹ", `Uso: \`${prefix}ia prompt-custom-del <número>\``);
   });
 
+  // /ia clear-history <número> - Limpa histórico de conversa de um número
+  client.on("message", async (msg) => {
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "clear-history")) return;
+    const args = msg.body.split(" ").slice(1);
+    if (args[0] === "clear-history" && args[1]) {
+      const number = args[1].replace(/\D/g, "");
+      // Tenta achar no histórico (com @lid ou @c.us)
+      let found = false;
+      for (const [key] of conversationHistory.entries()) {
+        const cleanKey = key.replace(/\D/g, "");
+        if (cleanKey === number || cleanKey.endsWith(number) || number.endsWith(cleanKey)) {
+          clearHistory(key);
+          found = true;
+          log.config("History", `Limpo para ${key}`);
+          break;
+        }
+      }
+      if (found) {
+        return reactAndReply(msg, "✅", `Histórico de conversa limpo para *${number}*.`);
+      }
+      return reactAndReply(msg, "ℹ", `Nenhum histórico encontrado para *${number}* (ou já estava vazio).`);
+    }
+    if (args[0] === "clear-history" && args[1] === "all") {
+      conversationHistory.clear();
+      log.config("History", "Todos os históricos limpos");
+      return reactAndReply(msg, "✅", `Todos os históricos de conversa foram limpos.`);
+    }
+    return reactAndReply(msg, "ℹ", `Uso:\n\`${prefix}ia clear-history <número>\` — limpa histórico de um contato\n\`${prefix}ia clear-history all\` — limpa TODOS os históricos`);
+  });
+
   // /ia temp
   client.on("message", async (msg) => {
     if (!isOwner(msg)) return;
@@ -563,4 +785,5 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
       return reactAndReply(msg, config.ai.onlyPrivate ? "🔒" : "🌐", `Respostas somente no privado: *${config.ai.onlyPrivate ? "ativado" : "desativado"}*.`);
     }
   });
+}
 };

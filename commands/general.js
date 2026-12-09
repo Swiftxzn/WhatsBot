@@ -21,7 +21,7 @@
  */
 
 const log = require("../utils/logger");
-const formatWhatsAppBox = require("../utils/whatsappBox");
+const formatWhatsAppMenu = require("../utils/whatsappMenu");
 
 module.exports = (
   client,
@@ -50,24 +50,37 @@ module.exports = (
 
     log.cmd(msg.from, isInfo ? "info" : "menu");
 
-    const menu = formatWhatsAppBox(bot.name, [
-      "Assistente virtual",
-      { section: "Menu principal" },
-      `${prefix}ping · Verificar se o bot está ativo`,
-      `${prefix}s · Criar figurinha com imagem ou vídeo`,
-      `${prefix}saudio · Figurinha com áudio a partir de vídeo`,
-      `${prefix}jogos · Consultar os jogos disponíveis`,
-      `${prefix}info · Exibir este menu`,
-      `${prefix}menu · Exibir este menu`,
-      `${prefix}dono · Ver informações do proprietário`,
-      `${prefix}bot · Consultar recursos e configurações`,
-      { section: "Respostas automáticas" },
-      "Envie uma saudação ou escreva ajuda para receber orientação.",
-      { section: "Sobre" },
-      "Bot de código aberto.",
-      `Desenvolvido por: ${owner.name}`,
-      `Contato: wa.me/${owner.number.replace("@c.us", "")}`,
-    ]);
+    const menu = formatWhatsAppMenu(
+      bot.name,
+      [
+        {
+          title: "Menu principal",
+          items: [
+            { command: `${prefix}ping`, description: "Verificar se o bot está ativo" },
+            { command: `${prefix}s`, description: "Criar figurinha com imagem ou vídeo" },
+            { command: `${prefix}saudio`, description: "Criar figurinha com áudio a partir de vídeo" },
+            { command: `${prefix}jogos`, description: "Consultar os jogos disponíveis" },
+            { command: `${prefix}info`, description: "Exibir este menu" },
+            { command: `${prefix}menu`, description: "Exibir este menu" },
+            { command: `${prefix}dono`, description: "Ver informações do proprietário" },
+            { command: `${prefix}bot`, description: "Consultar recursos e configurações" },
+          ],
+        },
+        {
+          title: "Respostas automáticas",
+          items: [{ note: "Envie uma saudação ou escreva ajuda para receber orientação." }],
+        },
+        {
+          title: "Sobre",
+          items: [
+            { text: "Bot de código aberto." },
+            { label: "Desenvolvido por", value: owner.name },
+            { label: "Contato", value: `wa.me/${owner.number.replace("@c.us", "")}` },
+          ],
+        },
+      ],
+      { subtitle: "Assistente virtual" },
+    );
 
     return reactAndReply(msg, isInfo ? "ℹ️" : "📋", menu);
   });
@@ -99,26 +112,42 @@ module.exports = (
               ? "Ollama"
               : "—";
 
-    const botInfo = formatWhatsAppBox(`${bot.name} · Recursos`, [
-      { section: "Identificação" },
-      `Número: ${bot.number.replace("@c.us", "")}`,
-      `Prefixo: ${prefix}`,
-      { section: "Recursos" },
-      `Respostas automáticas: ${status}`,
-      `Confirmação de leitura: ${viewStatus}`,
-      `Resposta a ligações: ${callStatus}`,
-      `Resposta a áudios: ${audioStatus}`,
-      `IA conversacional: ${aiStatus}`,
-      `Provedor de IA: ${aiProvider}`,
-      `Modelo de IA: ${aiConfig.model || "não definido"}`,
-      { section: "Comandos administrativos" },
-      `${prefix}autoreply on/off · Respostas automáticas`,
-      `${prefix}autoview on/off · Confirmação de leitura`,
-      `${prefix}autocall on/off · Resposta a ligações`,
-      `${prefix}autoaudio on/off · Resposta a áudios`,
-      `${prefix}ia · Configurar a inteligência artificial`,
-      `Use ${prefix}dono para ver todos os comandos.`,
-    ]);
+    const botInfo = formatWhatsAppMenu(
+      `${bot.name} · Recursos`,
+      [
+        {
+          title: "Identificação",
+          items: [
+            { label: "Número", value: bot.number.replace("@c.us", "") },
+            { label: "Prefixo", value: prefix },
+          ],
+        },
+        {
+          title: "Recursos",
+          items: [
+            { label: "Respostas automáticas", value: status },
+            { label: "Confirmação de leitura", value: viewStatus },
+            { label: "Resposta a ligações", value: callStatus },
+            { label: "Resposta a áudios", value: audioStatus },
+            { label: "IA conversacional", value: aiStatus },
+            { label: "Provedor de IA", value: aiProvider },
+            { label: "Modelo de IA", value: aiConfig.model || "não definido" },
+          ],
+        },
+        {
+          title: "Comandos administrativos",
+          items: [
+            { command: `${prefix}autoreply on/off`, description: "Respostas automáticas" },
+            { command: `${prefix}autoview on/off`, description: "Confirmação de leitura" },
+            { command: `${prefix}autocall on/off`, description: "Resposta a ligações" },
+            { command: `${prefix}autoaudio on/off`, description: "Resposta a áudios" },
+            { command: `${prefix}ia`, description: "Configurar a inteligência artificial" },
+            { note: `Use ${prefix}dono para ver todos os comandos.` },
+          ],
+        },
+      ],
+      { subtitle: "Status e configurações" },
+    );
 
     return reactAndReply(msg, "⚙️", botInfo);
   });
