@@ -1,84 +1,112 @@
 /**
- * WhatsBot - WhatsApp Bot with AI
- * Copyright (C) 2024 Swiftxzn
+ * WhatsBot - Professional Logger System
+ * Copyright (C) 2024 Swiftxzn (Enhanced)
  * GNU Affero General Public License v3.0
  */
 
+const fs = require("fs");
+const path = require("path");
 const util = require("util");
+
+// ============================================================================
+// CONFIGURAÇÕES E CONSTANTES
+// ============================================================================
+
+const CONFIG = {
+  saveToFile: true,
+  logDir: path.join(process.cwd(), "logs"),
+  logFile: "whatsbot.log",
+  whatsappBatchDelay: 2500, // Agrupa logs a cada 2.5s para evitar ban/flood
+  maxQueueSize: 100,
+  ignoredInWhatsApp: ["DEBUG", "QR"], // Níveis que não poluem o grupo do WhatsApp
+};
 
 const useColors =
   !process.env.NO_COLOR &&
   process.stdout.isTTY &&
   process.env.TERM !== "dumb";
 
-const colors = {
+// Paleta ANSI moderna (inclui fundos para badges e tons suaves)
+const ANSI = {
   reset: "\x1b[0m",
   bold: "\x1b[1m",
-  cyan: "\x1b[36m",
+  dim: "\x1b[2m",
+  italic: "\x1b[3m",
+  red: "\x1b[31m",
   green: "\x1b[32m",
   yellow: "\x1b[33m",
-  red: "\x1b[31m",
-  magenta: "\x1b[35m",
   blue: "\x1b[34m",
+  magenta: "\x1b[35m",
+  cyan: "\x1b[36m",
   gray: "\x1b[90m",
 };
 
-const levelColors = {
-  INFO: colors.cyan,
-  OK: colors.green,
-  WARN: colors.yellow,
-  ERROR: colors.red,
-  DEBUG: colors.magenta,
-  START: colors.green,
-  STOP: colors.yellow,
-  RESTART: colors.yellow,
-  QR: colors.blue,
-  MSG: colors.cyan,
-  CMD: colors.magenta,
-  AI: colors.magenta,
-  STICKER: colors.magenta,
-  GAME: colors.cyan,
-  CONFIG: colors.blue,
-  LOCK: colors.yellow,
+// Definição visual de cada nível de log
+const LEVELS = {
+  INFO: { text: ANSI.cyan },
+  OK: { text: ANSI.green },
+  WARN: { text: ANSI.yellow },
+  ERROR: { text: ANSI.red },
+  DEBUG: { text: ANSI.gray },
+  START: { text: ANSI.green },
+  STOP: { text: ANSI.red },
+  RESTART: { text: ANSI.yellow },
+  QR: { text: ANSI.blue },
+  MSG: { text: ANSI.cyan },
+  CMD: { text: ANSI.magenta },
+  AI: { text: ANSI.magenta },
+  STICKER: { text: ANSI.cyan },
+  GAME: { text: ANSI.green },
+  CONFIG: { text: ANSI.yellow },
+  LOCK: { text: ANSI.yellow },
 };
 
-const symbols = {
-  INFO: "ℹ",
-  OK: "✓",
-  WARN: "⚠",
-  ERROR: "✗",
-  DEBUG: "›",
-  START: "▶",
-  STOP: "■",
-  RESTART: "⟳",
-  QR: "█",
-  MSG: "✉",
-  CMD: "⌘",
-  AI: "🤖",
-  STICKER: "🎨",
-  GAME: "🎮",
-  CONFIG: "⚙",
-  LOCK: "🔒",
-};
+// ============================================================================
+// ESTADO INTERNO E PERSISTÊNCIA
+// ============================================================================
 
 let whatsappClient = null;
 let logsGroupId = null;
 let logsQueue = [];
-let isProcessingQueue = false;
-const QUEUE_DELAY = 800;
-const MAX_QUEUE_SIZE = 50;
+let batchTimer = null;
+let isSendingBatch = false;
 
-function paint(color, text) {
-  return useColors ? `${color}${text}${colors.reset}` : String(text);
+// Garante que a pasta de logs exista
+if (CONFIG.saveToFile) {
+  try {
+    if (!fs.existsSync(CONFIG.logDir)) {
+      fs.mkdirSync(CONFIG.logDir, { recursive: true });
+    }
+  } catch {
+    CONFIG.saveToFile = false;
+  }
 }
 
-function timestamp() {
-  return new Date().toLocaleTimeString("pt-BR", {
+// ============================================================================
+// FUNÇÕES UTILITÁRIAS
+// ============================================================================
+
+function paint(style, text) {
+  return useColors ? `${style}${text}${ANSI.reset}` : String(text);
+}
+
+// Remove códigos ANSI para medir largura real do texto ou salvar em arquivo
+function stripAnsi(str) {
+  return String(str).replace(/\x1b\[[0-9;]*m/g, "");
+}
+
+function getTimestamp(includeDate = false) {
+  const now = new Date();
+  const time = now.toLocaleTimeString("pt-BR", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
   });
+  if (!includeDate) return time;
+
+  const date = now.toLocaleDateString("pt-BR");
+  return `${date} ${time}`;
 }
 
 function formatValue(value) {
@@ -91,89 +119,117 @@ function formatValue(value) {
 
   return util.inspect(value, {
     depth: 3,
-    colors: false,
+    colors: useColors,
     compact: true,
-    maxArrayLength: 20,
-    breakLength: 100,
+    maxArrayLength: 15,
+    breakLength: 90,
   });
 }
 
 function formatIdentity(value) {
-  if (!value) return "origem desconhecida";
-
-  const identity = String(value);
-  const suffix = identity.match(/@[\w.-]+$/)?.[0] || "";
-  const digits = identity.replace(/\D/g, "");
-  if (digits.length < 5) return suffix ? `contato${suffix}` : "contato";
-
-  return `•••${digits.slice(-4)}${suffix}`;
+  if (!value) return "desconhecido";
+  return String(value);
 }
 
-function formatTerminal(level, parts) {
-  const color = levelColors[level] || colors.cyan;
-  const symbol = symbols[level] || "•";
-  const label = paint(color, paint(colors.bold, ` ${symbol} ${level.padEnd(7)} `));
-  const message = parts.map(formatValue).join(" ");
-  return `${paint(colors.gray, `[${timestamp()}]`)}${label} ${message}`;
-}
-
-function formatWhatsApp(level, parts) {
-  return `[${timestamp()}] *${level}* ${parts.map(formatValue).join(" ")}`;
-}
-
-async function sendToWhatsApp(text) {
-  if (!whatsappClient || !logsGroupId) return false;
-
+function writeToFile(plainLine) {
+  if (!CONFIG.saveToFile) return;
   try {
-    await whatsappClient.sendMessage(logsGroupId, text);
-    return true;
+    const filePath = path.join(CONFIG.logDir, CONFIG.logFile);
+    fs.appendFileSync(filePath, `${plainLine}\n`, "utf8");
   } catch {
-    return false;
+    // Silencia erros de I/O para não travar o bot
   }
 }
 
-async function processQueue() {
-  if (isProcessingQueue || logsQueue.length === 0) return;
+// ============================================================================
+// MOTOR DE FORMATAÇÃO E SAÍDA
+// ============================================================================
 
-  isProcessingQueue = true;
+function formatTerminalLine(level, parts) {
+  const spec = LEVELS[level] || LEVELS.INFO;
+  const time = paint(ANSI.gray, `[${getTimestamp()}]`);
+  const badge = paint(`${ANSI.bold}${spec.text}`, `[${level}]`);
+  const message = parts.map(formatValue).join(" ");
+
+  return `${time} ${badge} ${paint(ANSI.dim, "│")} ${message}`;
+}
+
+function formatWhatsAppLine(level, parts) {
+  const cleanMessage = stripAnsi(parts.map(formatValue).join(" "));
+  return `[${getTimestamp()}] [${level}] ${cleanMessage}`;
+}
+
+async function flushWhatsAppQueue() {
+  if (isSendingBatch || logsQueue.length === 0 || !whatsappClient || !logsGroupId) {
+    return;
+  }
+
+  isSendingBatch = true;
+  const batch = logsQueue.splice(0, 15); // Envia até 15 linhas agrupadas por vez
+  const payload = batch.join("\n");
+
   try {
-    while (logsQueue.length > 0 && whatsappClient && logsGroupId) {
-      await sendToWhatsApp(logsQueue.shift());
-      if (logsQueue.length > 0) {
-        await new Promise((resolve) => setTimeout(resolve, QUEUE_DELAY));
-      }
-    }
+    await whatsappClient.sendMessage(logsGroupId, payload);
+  } catch {
+    // Ignora falhas de rede pontuais
   } finally {
-    isProcessingQueue = false;
-    if (logsQueue.length > 0 && whatsappClient && logsGroupId) {
-      processQueue();
+    isSendingBatch = false;
+    if (logsQueue.length > 0) {
+      scheduleBatch();
     }
   }
 }
 
-function queueWhatsApp(text) {
-  if (!whatsappClient || !logsGroupId) return;
+function scheduleBatch() {
+  if (batchTimer) return;
+  batchTimer = setTimeout(() => {
+    batchTimer = null;
+    flushWhatsAppQueue();
+  }, CONFIG.whatsappBatchDelay);
+}
 
-  if (logsQueue.length >= MAX_QUEUE_SIZE) logsQueue.shift();
+function queueWhatsApp(level, text) {
+  if (!whatsappClient || !logsGroupId) return;
+  if (CONFIG.ignoredInWhatsApp.includes(level)) return;
+
+  if (logsQueue.length >= CONFIG.maxQueueSize) {
+    logsQueue.shift();
+  }
   logsQueue.push(text);
-  processQueue();
+  scheduleBatch();
 }
 
 function write(level, ...parts) {
-  const line = formatTerminal(level, parts);
+  const terminalLine = formatTerminalLine(level, parts);
   const output = level === "ERROR" ? console.error : console.log;
-  output(line);
-  queueWhatsApp(formatWhatsApp(level, parts));
+  output(terminalLine);
+
+  const plainMessage = stripAnsi(parts.map(formatValue).join(" "));
+  writeToFile(`[${getTimestamp(true)}] [${level}] ${plainMessage}`);
+
+  queueWhatsApp(level, formatWhatsAppLine(level, parts));
 }
 
-async function findLogsGroup(client) {
-  const chats = await client.getChats();
-  return chats.find(
-    (chat) =>
-      chat.isGroup &&
-      typeof chat.name === "string" &&
-      chat.name.toLowerCase().includes("log"),
-  );
+// ============================================================================
+// INTEGRAÇÃO COM WHATSAPP (GRUPO DE LOGS)
+// ============================================================================
+
+async function connectToLogsGroup(client, chat, isNewJoin = false) {
+  if (!chat || !chat.isGroup || !chat.name?.toLowerCase().includes("log")) return false;
+
+  logsGroupId = chat.id._serialized;
+  write("INFO", `Grupo de logs conectado: ${paint(ANSI.bold, `"${chat.name}"`)}`);
+
+  const statusText = isNewJoin
+    ? `[${getTimestamp(true)}] [LOGGER] Conectado\n\nEste grupo receberá os eventos do bot.`
+    : `[${getTimestamp(true)}] [LOGGER] Monitoramento retomado.`;
+
+  try {
+    await client.sendMessage(logsGroupId, statusText);
+  } catch {
+    // Ignora se ainda estiver sincronizando
+  }
+  return true;
 }
 
 function initWhatsAppLogger(client) {
@@ -182,131 +238,171 @@ function initWhatsAppLogger(client) {
   client.on("group_join", async (notification) => {
     try {
       const chat = await notification.getChat();
-      if (!chat.isGroup || !chat.name?.toLowerCase().includes("log")) return;
-
-      logsGroupId = chat.id._serialized;
-      write("INFO", `Grupo de logs conectado: "${chat.name}".`);
-      await sendToWhatsApp(
-        `[${timestamp()}] *LOGGER ATIVO*\n\nOs registros do bot serão enviados para este grupo.`,
-      );
+      await connectToLogsGroup(client, chat, true);
     } catch (error) {
-      write("WARN", "Não foi possível identificar o grupo de logs.", error.message);
+      write("WARN", "Falha ao verificar novo grupo para logs:", error.message);
     }
   });
 
   setTimeout(async () => {
     try {
       const chats = await client.getChats();
-      const chat = chats.find(
-        (c) => c.isGroup && c.name?.toLowerCase().includes("log"),
+      const logChat = chats.find(
+        (c) => c.isGroup && typeof c.name === "string" && c.name.toLowerCase().includes("log")
       );
-      if (!chat) return;
-
-      logsGroupId = chat.id._serialized;
-      write("INFO", `Grupo de logs encontrado: "${chat.name}".`);
-      await sendToWhatsApp(
-        `[${timestamp()}] *LOGGER ATIVO*\n\nO envio de registros foi retomado.`,
-      );
+      if (logChat) {
+        await connectToLogsGroup(client, logChat, false);
+      }
     } catch (error) {
-      write("DEBUG", "A busca inicial pelo grupo de logs falhou.", error.message);
+      write("DEBUG", "Busca automática pelo grupo de logs falhou:", error.message);
     }
   }, 5000);
 }
 
+// ============================================================================
+// ELEMENTOS VISUAIS (SEPARADORES, CAIXAS E BANNER)
+// ============================================================================
+
 function separator(title = "") {
-  const line = paint(colors.gray, "─".repeat(56));
-  if (title) {
-    console.log(`\n${line}\n${paint(colors.bold, `  ${title}`)}\n${line}\n`);
-    queueWhatsApp(`[${timestamp()}] *${title}*`);
+  const lineChar = "─";
+  if (!title) {
+    console.log(paint(ANSI.gray, lineChar.repeat(64)));
     return;
   }
-  console.log(line);
-}
 
-function box(title, lines = [], color = colors.cyan) {
-  const content = Array.isArray(lines) ? lines.map(formatValue) : [formatValue(lines)];
-  const width = Math.max(
-    24,
-    title.length,
-    ...content.map((line) => line.length),
+  const cleanTitle = ` ${title.toUpperCase()} `;
+  const width = Math.max(64, cleanTitle.length + 8);
+  const sideLen = Math.floor((width - cleanTitle.length) / 2);
+  const left = paint(ANSI.gray, lineChar.repeat(sideLen));
+  const right = paint(ANSI.gray, lineChar.repeat(width - sideLen - cleanTitle.length));
+
+  console.log(`\n${left}${paint(`${ANSI.bold}${ANSI.cyan}`, cleanTitle)}${right}\n`);
+  queueWhatsApp(
+    "INFO",
+    formatWhatsAppLine("INFO", [`─── ${title.toUpperCase()} ───`]),
   );
-  const rule = "─".repeat(width + 4);
-  const border = (text) => paint(color, text);
-
-  console.log(`\n${border(`┌${rule}┐`)}`);
-  console.log(`${border("│")}  ${paint(colors.bold, title.padEnd(width))}  ${border("│")}`);
-  console.log(`${border(`├${rule}┤`)}`);
-  for (const line of content) {
-    console.log(`${border("│")}  ${line.padEnd(width)}  ${border("│")}`);
-  }
-  console.log(`${border(`└${rule}┘`)}\n`);
-  queueWhatsApp(formatWhatsApp("INFO", [`${title}\n${content.join("\n")}`]));
 }
+
+function box(title, lines = [], color = ANSI.cyan) {
+  const rawLines = Array.isArray(lines) ? lines.map(formatValue) : [formatValue(lines)];
+  const cleanTitle = stripAnsi(title);
+
+  const maxContentWidth = Math.max(
+    36,
+    cleanTitle.length,
+    ...rawLines.map((l) => stripAnsi(l).length)
+  );
+
+  const horizontal = "─".repeat(maxContentWidth + 4);
+  const border = (str) => paint(color, str);
+
+  console.log(`\n${border(`╭${horizontal}╮`)}`);
+  const titlePad = " ".repeat(maxContentWidth - cleanTitle.length);
+  console.log(`${border("│")}  ${paint(ANSI.bold, title)}${titlePad}  ${border("│")}`);
+  console.log(`${border(`├${horizontal}┤`)}`);
+
+  for (const line of rawLines) {
+    const visibleLen = stripAnsi(line).length;
+    const pad = " ".repeat(Math.max(0, maxContentWidth - visibleLen));
+    console.log(`${border("│")}  ${line}${pad}  ${border("│")}`);
+  }
+
+  console.log(`${border(`╰${horizontal}╯`)}\n`);
+
+  const cleanBody = rawLines.map(stripAnsi).join("\n");
+  queueWhatsApp(
+    "INFO",
+    `[${getTimestamp()}] [INFO] ${cleanTitle}\n\`\`\`\n${cleanBody}\n\`\`\``,
+  );
+}
+
+// ============================================================================
+// API PÚBLICA DO LOGGER
+// ============================================================================
 
 const log = {
-  info: (...args) => write("INFO", ...args),
+  info:    (...args) => write("INFO", ...args),
   success: (...args) => write("OK", ...args),
-  warn: (...args) => write("WARN", ...args),
-  error: (...args) => write("ERROR", ...args),
-  debug: (...args) => write("DEBUG", ...args),
-  start: (...args) => write("START", ...args),
-  stop: (...args) => write("STOP", ...args),
+  warn:    (...args) => write("WARN", ...args),
+  error:   (...args) => write("ERROR", ...args),
+  debug:   (...args) => write("DEBUG", ...args),
+  start:   (...args) => write("START", ...args),
+  stop:    (...args) => write("STOP", ...args),
   restart: (...args) => write("RESTART", ...args),
-  qr: (...args) => write("QR", ...args),
+  qr:      (...args) => write("QR", ...args),
 
-  // Mensagem recebida com número formatado e conteúdo
   msg: (from, body = "", kind = "text") => {
-    const identity = formatIdentity(from);
-    const preview = body ? body.substring(0, 80) + (body.length > 80 ? "…" : "") : `[${kind}]`;
-    write("MSG", identity, `→ ${preview}`);
+    const identity = paint(ANSI.cyan, formatIdentity(from));
+    const cleanBody = body ? body.replace(/\n/g, " ") : "";
+    const preview = cleanBody
+      ? cleanBody.substring(0, 75) + (cleanBody.length > 75 ? "…" : "")
+      : paint(ANSI.italic + ANSI.gray, `[mídia: ${kind}]`);
+
+    write("MSG", `${identity} ${paint(ANSI.gray, "➜")} ${preview}`);
   },
 
-  // Comando executado
   cmd: (from, command) => {
-    const identity = formatIdentity(from);
-    write("CMD", identity, `/${command}`);
+    const identity = paint(ANSI.magenta, formatIdentity(from));
+    const cmdStyled = paint(`${ANSI.bold}${ANSI.yellow}`, `/${command}`);
+    write("CMD", `${identity} ${paint(ANSI.gray, "executou")} ${cmdStyled}`);
   },
 
-  // IA processamento
   ai: (provider, model, text = "") => {
-    const preview = text ? text.substring(0, 60) + (text.length > 60 ? "…" : "") : "resposta gerada";
-    write("AI", `${provider}/${model}`, `→ ${preview}`);
+    const engine = paint(`${ANSI.bold}${ANSI.magenta}`, `${provider}/${model}`);
+    const cleanText = text ? text.replace(/\n/g, " ") : "";
+    const preview = cleanText
+      ? cleanText.substring(0, 60) + (cleanText.length > 60 ? "…" : "")
+      : paint(ANSI.gray, "resposta gerada");
+
+    write("AI", `${engine} ${paint(ANSI.gray, "➜")} ${preview}`);
   },
 
   sticker: (action) => write("STICKER", action),
-  game: (name) => write("GAME", name),
-  config: (key, value) => write("CONFIG", `${key}:`, value),
-  lock: (action) => write("LOCK", action),
+  game:    (name)   => write("GAME", `Partida iniciada: ${paint(ANSI.bold, name)}`),
+  config:  (key, value) => write("CONFIG", `${paint(ANSI.bold, key)} ${paint(ANSI.gray, "=")} ${paint(ANSI.cyan, value)}`),
+  lock:    (action) => write("LOCK", action),
+
   separator,
   box,
 
   loading: (text) => {
     process.stdout.write(
-      `${paint(colors.gray, `[${timestamp()}]`)} ${paint(colors.yellow, "›")} ${text}… `,
+      `${paint(ANSI.gray, `[${getTimestamp()}]`)} ${paint(ANSI.yellow, "[WAIT]")} ${text}... `
     );
   },
 
   loadingDone: (success = true) => {
-    const label = success ? "concluído" : "falhou";
-    const color = success ? colors.green : colors.red;
-    process.stdout.write(`${paint(color, label)}\n`);
+    const label = success
+      ? paint(`${ANSI.bold}${ANSI.green}`, "[OK] concluído")
+      : paint(`${ANSI.bold}${ANSI.red}`, "[ERROR] falhou");
+    process.stdout.write(`${label}\n`);
   },
 
   banner: (name, version, prefix) => {
-    const title = `${name}  v${version}`;
-    const width = Math.max(42, title.length + 6, `Prefixo: ${prefix}`.length + 6);
-    const line = "═".repeat(width);
-    const prefixPadding = " ".repeat(
-      Math.max(0, width - 11 - String(prefix).length),
+    const title = `${name.toUpperCase()} v${version}`;
+    const subtitle = `Prefixo: [ ${prefix} ] | Node: ${process.version}`;
+    const width = Math.max(
+      42,
+      Array.from(title).length,
+      Array.from(subtitle).length,
     );
+    const rule = "═".repeat(width + 2);
+    const row = (value, color) => {
+      const content = paint(color, value);
+      return `${paint(ANSI.magenta, "║")} ${content}${" ".repeat(width - Array.from(value).length)} ${paint(ANSI.magenta, "║")}`;
+    };
+
     console.log(
-      `\n${paint(colors.magenta, `╔${line}╗`)}\n` +
-        `${paint(colors.magenta, "║")}  ${paint(colors.bold, title.padEnd(width - 2))}${paint(colors.magenta, "║")}\n` +
-        `${paint(colors.magenta, "║")}  Prefixo: ${paint(colors.yellow, prefix)}${prefixPadding}${paint(colors.magenta, "║")}\n` +
-        `${paint(colors.magenta, `╚${line}╝`)}\n`,
+      `\n${paint(ANSI.magenta, `╔${rule}╗`)}\n` +
+        `${row(title, `${ANSI.bold}${ANSI.cyan}`)}\n` +
+        `${paint(ANSI.magenta, `╟${"─".repeat(width + 2)}╢`)}\n` +
+        `${row(subtitle, ANSI.gray)}\n` +
+        `${paint(ANSI.magenta, `╚${rule}╝`)}\n`,
     );
+
     queueWhatsApp(
-      `[${timestamp()}] *${name} v${version}*\nPrefixo: ${prefix}`,
+      "START",
+      formatWhatsAppLine("START", [title, subtitle]),
     );
   },
 };

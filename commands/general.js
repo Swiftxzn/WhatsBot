@@ -21,6 +21,7 @@
  */
 
 const log = require("../utils/logger");
+const formatWhatsAppBox = require("../utils/whatsappBox");
 
 module.exports = (
   client,
@@ -49,31 +50,24 @@ module.exports = (
 
     log.cmd(msg.from, isInfo ? "info" : "menu");
 
-    const menu = `*${bot.name}*
-_Assistente virtual_
-
-> *MENU PRINCIPAL*
-
-• *${prefix}ping* — Verificar se o bot está ativo
-• *${prefix}s* — Criar sticker a partir de imagem ou vídeo
-• *${prefix}saudio* — Criar sticker com áudio a partir de vídeo
-• *${prefix}jogos* — Consultar os jogos disponíveis
-• *${prefix}info* — Exibir este menu
-• *${prefix}menu* — Exibir este menu
-• *${prefix}dono* — Ver informações do proprietário
-• *${prefix}bot* — Consultar recursos e configurações
-
-──────────────
-> *RESPOSTAS AUTOMÁTICAS*
-
-Envie uma saudação ou escreva *ajuda* para receber orientação.
-
-──────────────
-> *DIREITOS AUTORAIS*
-
-*${bot.name}* é um bot de código aberto.
-Desenvolvido por: *${owner.name}*
-Contato: wa.me/${owner.number.replace("@c.us", "")}`;
+    const menu = formatWhatsAppBox(bot.name, [
+      "Assistente virtual",
+      { section: "Menu principal" },
+      `${prefix}ping · Verificar se o bot está ativo`,
+      `${prefix}s · Criar figurinha com imagem ou vídeo`,
+      `${prefix}saudio · Figurinha com áudio a partir de vídeo`,
+      `${prefix}jogos · Consultar os jogos disponíveis`,
+      `${prefix}info · Exibir este menu`,
+      `${prefix}menu · Exibir este menu`,
+      `${prefix}dono · Ver informações do proprietário`,
+      `${prefix}bot · Consultar recursos e configurações`,
+      { section: "Respostas automáticas" },
+      "Envie uma saudação ou escreva ajuda para receber orientação.",
+      { section: "Sobre" },
+      "Bot de código aberto.",
+      `Desenvolvido por: ${owner.name}`,
+      `Contato: wa.me/${owner.number.replace("@c.us", "")}`,
+    ]);
 
     return reactAndReply(msg, isInfo ? "ℹ️" : "📋", menu);
   });
@@ -85,15 +79,15 @@ Contato: wa.me/${owner.number.replace("@c.us", "")}`;
     log.cmd(msg.from, "bot");
 
     const aiConfig = config.ai || {};
-    const status = state.autoRepliesEnabled ? "Ativadas" : "Desativadas";
-    const viewStatus = state.autoViewEnabled ? "Ativada" : "Desativada";
+    const status = state.autoRepliesEnabled ? "ATIVADAS" : "DESATIVADAS";
+    const viewStatus = state.autoViewEnabled ? "ATIVADA" : "DESATIVADA";
     const callStatus = state.autoCallReplyEnabled
-      ? "Ativada"
-      : "Desativada";
+      ? "ATIVADA"
+      : "DESATIVADA";
     const audioStatus = state.autoAudioReplyEnabled
-      ? "Ativada"
-      : "Desativada";
-    const aiStatus = aiConfig.enabled ? "Ativada" : "Desativada";
+      ? "ATIVADA"
+      : "DESATIVADA";
+    const aiStatus = aiConfig.enabled ? "ATIVADA" : "DESATIVADA";
     const aiProvider =
       aiConfig.provider === "openai"
         ? "OpenAI"
@@ -105,33 +99,26 @@ Contato: wa.me/${owner.number.replace("@c.us", "")}`;
               ? "Ollama"
               : "—";
 
-    const botInfo = `*CONFIGURAÇÕES DO BOT*
-_${bot.name}_
-
-> *IDENTIFICAÇÃO*
-
-Número: ${bot.number.replace("@c.us", "")}
-Prefixo: ${prefix}
-
-──────────────
-> *RECURSOS*
-
-Respostas automáticas: ${status}
-Confirmação de leitura: ${viewStatus}
-Resposta a ligações: ${callStatus}
-Resposta a áudios: ${audioStatus}
-IA conversacional: ${aiStatus} (${aiProvider})
-
-──────────────
-> *COMANDOS DO PROPRIETÁRIO*
-
-• *${prefix}autoreply on/off* — Respostas automáticas
-• *${prefix}autoview on/off* — Confirmação de leitura
-• *${prefix}autocall on/off* — Resposta a ligações
-• *${prefix}autoaudio on/off* — Resposta a áudios
-• *${prefix}ia* — Configurar a inteligência artificial
-
-Consulte *${prefix}dono* para ver todos os comandos administrativos.`;
+    const botInfo = formatWhatsAppBox(`${bot.name} · Recursos`, [
+      { section: "Identificação" },
+      `Número: ${bot.number.replace("@c.us", "")}`,
+      `Prefixo: ${prefix}`,
+      { section: "Recursos" },
+      `Respostas automáticas: ${status}`,
+      `Confirmação de leitura: ${viewStatus}`,
+      `Resposta a ligações: ${callStatus}`,
+      `Resposta a áudios: ${audioStatus}`,
+      `IA conversacional: ${aiStatus}`,
+      `Provedor de IA: ${aiProvider}`,
+      `Modelo de IA: ${aiConfig.model || "não definido"}`,
+      { section: "Comandos administrativos" },
+      `${prefix}autoreply on/off · Respostas automáticas`,
+      `${prefix}autoview on/off · Confirmação de leitura`,
+      `${prefix}autocall on/off · Resposta a ligações`,
+      `${prefix}autoaudio on/off · Resposta a áudios`,
+      `${prefix}ia · Configurar a inteligência artificial`,
+      `Use ${prefix}dono para ver todos os comandos.`,
+    ]);
 
     return reactAndReply(msg, "⚙️", botInfo);
   });

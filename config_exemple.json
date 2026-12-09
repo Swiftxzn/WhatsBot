@@ -1,6 +1,6 @@
 {
   "bot": {
-    "name": "Dutzz ",
+    "name": "BotName",
     "number": "9999999999999@c.us",
     "lid": "9999999999999999@lid"
   },
@@ -13,6 +13,7 @@
   "ai": {
     "enabled": true,
     "provider": " ",
+    "ollamaHost": "http://localhost:11434",
     "apiKey": " ",
     "model": " ",
     "systemPrompt": "Você é um assistente virtual amigável e útil.",
@@ -20,5 +21,16 @@
     "temperature": 0.7,
     "ignoreCommands": true,
     "onlyPrivate": true
+  },
+  "state": {
+    "autoRepliesEnabled": false,
+    "autoViewEnabled": false,
+    "autoCallReplyEnabled": false,
+    "autoAudioReplyEnabled": false
+  },
+  "customPrompts": {
+    "5511999999999": "Você é um assistente pessoal EXCLUSIVO do Swiftxzn (dono). Trate-o com prioridade máxima, seja direto, técnico e eficiente. Use gírias de dev, respostas curtas. Não use formalidades. Ele é seu criador e merece tratamento VIP.",
+    "5511888888888": "Você é um atendente de suporte técnico. Seja formal, educado, use 'você' e 'senhor/a'. Responda de forma estruturada com passos numerados quando necessário.",
+    "5511777777777": "Você é um amigo próximo, use gírias, memes, seja descontraído e zoeiro. Responda como se fosse um colega de faculdade."
   }
 }

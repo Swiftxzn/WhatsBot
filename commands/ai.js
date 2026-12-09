@@ -22,6 +22,8 @@
  */
 
 const log = require("../utils/logger");
+const formatWhatsAppBox = require("../utils/whatsappBox");
+const https = require("https");
 
 let OpenAI, Anthropic, GoogleGenAI, Ollama;
 
@@ -29,6 +31,29 @@ try { OpenAI = require("openai"); } catch (e) {}
 try { Anthropic = require("@anthropic-ai/sdk"); } catch (e) {}
 try { GoogleGenAI = require("@google/generative-ai"); } catch (e) {}
 try { ({ Ollama } = require("ollama")); } catch (e) {}
+
+// Busca web simples (DuckDuckGo HTML)
+async function webSearch(query) {
+  return new Promise((resolve) => {
+    const encoded = encodeURIComponent(query);
+    const url = `https://html.duckduckgo.com/html/?q=${encoded}`;
+
+    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        // Extrai snippets dos resultados
+        const snippets = [];
+        const regex = /class="result__snippet">([^<]+)</g;
+        let match;
+        while ((match = regex.exec(data)) !== null && snippets.length < 5) {
+          snippets.push(match[1].trim());
+        }
+        resolve(snippets.length > 0 ? snippets.join('\n') : 'Nenhum resultado encontrado.');
+      });
+    }).on('error', () => resolve('Erro na busca.'));
+  });
+}
 
 module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, saveConfig }) => {
   // ============================================
@@ -92,14 +117,27 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
   // ============================================
   // FUNÇÃO PARA GERAR RESPOSTA COM IA
   // ============================================
-  async function generateAIResponse(message) {
+  async function generateAIResponse(message, senderNumber = null) {
     const aiConfig = config.ai || {};
     if (!aiConfig.enabled) return null;
 
     // Para Ollama não precisa de API key
     if (aiConfig.provider !== "ollama" && !aiConfig.apiKey) return null;
 
-    const systemPrompt = aiConfig.systemPrompt || "Você é um assistente útil.";
+    // Verifica se tem prompt personalizado para este número
+    let systemPrompt = aiConfig.systemPrompt || "Você é um assistente útil.";
+    if (senderNumber && config.customPrompts) {
+      const cleanNumber = senderNumber.replace("@c.us", "").replace("@lid", "").replace(/\D/g, "");
+      for (const [num, prompt] of Object.entries(config.customPrompts)) {
+        const cleanConfigNum = num.replace(/\D/g, "");
+        if (cleanNumber === cleanConfigNum || cleanNumber.endsWith(cleanConfigNum) || cleanConfigNum.endsWith(cleanNumber)) {
+          systemPrompt = prompt;
+          log.debug(`Usando prompt personalizado para ${senderNumber}`);
+          break;
+        }
+      }
+    }
+
     const model = aiConfig.model || getDefaultModel(aiConfig.provider);
     const maxTokens = aiConfig.maxTokens ?? 500;
     const temperature = aiConfig.temperature ?? 0.7;
@@ -146,12 +184,28 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
         return result.response.text().trim();
       }
 
-      // Ollama (local)
+      // Ollama (local) - com busca web para info atual
       if (aiConfig.provider === "ollama" && ollamaClient) {
+        // Injeta data atual no prompt
+        const now = new Date();
+        const dataAtual = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const horaAtual = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+        let contextPrompt = systemPrompt + `\n\n[DATA/HORA ATUAL: ${dataAtual} às ${horaAtual}]`;
+
+        // Detecta se precisa de info atual (datas, notícias, preços, etc)
+        const needsCurrentInfo = /(hoje|agora|atual|notícias?|preço|valor|cotação|tempo|clima|resultado|jogo|eleição|2024|2025|2026|última|recente|nova|novo)/i.test(message);
+
+        if (needsCurrentInfo) {
+          log.debug("Buscando info atual na web para:", message.substring(0, 50));
+          const searchResults = await webSearch(message);
+          contextPrompt += `\n\n[INFORMAÇÕES ATUAIS DA WEB]\n${searchResults}\n[FIM DAS INFORMAÇÕES]`;
+        }
+
         const response = await ollamaClient.chat({
           model: model,
           messages: [
-            { role: "system", content: systemPrompt },
+            { role: "system", content: contextPrompt },
             { role: "user", content: message }
           ],
           options: {
@@ -204,8 +258,8 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
       if (text.startsWith(prefix)) return;
     }
 
-    // Só privados (opcional)
-    if (aiConfig.onlyPrivate && !msg.from.endsWith("@c.us")) {
+    // Só privados (opcional) - aceita @c.us e @lid como privados
+    if (aiConfig.onlyPrivate && !msg.from.endsWith("@c.us") && !msg.from.endsWith("@lid")) {
       log.debug("Mensagem de grupo ignorada (onlyPrivate=true)");
       return;
     }
@@ -225,7 +279,9 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
       const chat = await msg.getChat();
       await chat.sendStateTyping();
 
-      const response = await generateAIResponse(text);
+      // Passa o número do remetente para verificar prompt personalizado
+      const senderNumber = msg.from;
+      const response = await generateAIResponse(text, senderNumber);
 
       if (response) {
         await msg.reply(response);
@@ -251,7 +307,7 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
     if (text !== `${prefix}ia`) return;
 
     const aiConfig = config.ai || {};
-    const status = aiConfig.enabled ? "Ativada" : "Desativada";
+    const status = aiConfig.enabled ? "ATIVADA" : "DESATIVADA";
 
     const providers = {
       openai: "OpenAI — requer chave de API",
@@ -268,44 +324,40 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
           ? "Configurada"
           : "Não configurada";
 
-    const menu = `*CONFIGURAÇÃO DE IA*
-
-> *ESTADO ATUAL*
-
-Status: _${status}_
-Provedor: ${currentProvider}
-Modelo: \`${aiConfig.model || getDefaultModel(aiConfig.provider)}\`
-Chave de API: ${hasKey}
-Endereço do Ollama: \`${aiConfig.ollamaHost || "http://localhost:11434"}\`
-
-> *PROVEDORES*
-
-• *openai* — OpenAI; requer chave de API
-• *anthropic* — Anthropic; requer chave de API
-• *gemini* — Google Gemini; requer chave de API
-• *ollama* — Modelo executado localmente
-
-> *COMANDOS*
-
-• *${prefix}ia on/off* — Ativar ou desativar a IA
-• *${prefix}ia provider <provedor>* — Escolher o provedor
-• *${prefix}ia model <modelo>* — Definir o modelo
-• *${prefix}ia key <chave>* — Salvar a chave de API
-• *${prefix}ia prompt <texto>* — Definir as instruções
-• *${prefix}ia temp <0-2>* — Ajustar a criatividade
-• *${prefix}ia tokens <número>* — Definir o limite de tokens
-• *${prefix}ia ignore on/off* — Ignorar comandos
-• *${prefix}ia private on/off* — Responder apenas no privado
-• *${prefix}ia ollama-host <url>* — Configurar o endereço local
-
-> *EXEMPLOS*
-
-\`${prefix}ia provider gemini\`
-\`${prefix}ia model gemini-1.5-flash\`
-\`${prefix}ia temp 0.7\`
-\`${prefix}ia ollama-host http://localhost:11434\`
-
-_Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
+    const menu = formatWhatsAppBox("Configuração de IA", [
+      { section: "Estado atual" },
+      `Status: ${status}`,
+      `Provedor: ${currentProvider}`,
+      `Modelo: ${aiConfig.model || getDefaultModel(aiConfig.provider)}`,
+      `Chave de API: ${hasKey}`,
+      `Endereço do Ollama: ${aiConfig.ollamaHost || "http://localhost:11434"}`,
+      { section: "Provedores" },
+      "openai · Requer chave de API",
+      "anthropic · Requer chave de API",
+      "gemini · Google Gemini, requer chave",
+      "ollama · Modelo executado localmente",
+      { section: "Comandos" },
+      `${prefix}ia on/off · Ativar ou desativar a IA`,
+      `${prefix}ia provider <provedor> · Escolher o provedor`,
+      `${prefix}ia model <modelo> · Definir o modelo`,
+      `${prefix}ia key <chave> · Salvar a chave de API`,
+      `${prefix}ia prompt <texto> · Definir as instruções (padrão)`,
+      `${prefix}ia prompt-custom <num> <txt> · Prompt p/ número específico`,
+      `${prefix}ia prompt-custom-list · Lista prompts personalizados`,
+      `${prefix}ia prompt-custom-del <num> · Remove prompt personalizado`,
+      `${prefix}ia temp <0-2> · Ajustar a criatividade`,
+      `${prefix}ia tokens <número> · Definir o limite de tokens`,
+      `${prefix}ia ignore on/off · Ignorar comandos`,
+      `${prefix}ia private on/off · Responder apenas no privado`,
+      `${prefix}ia ollama-host <url> · Configurar o endereço local`,
+      { section: "Exemplos" },
+      `${prefix}ia provider gemini`,
+      `${prefix}ia model gemini-1.5-flash`,
+      `${prefix}ia temp 0.7`,
+      `${prefix}ia ollama-host http://localhost:11434`,
+      `${prefix}ia prompt-custom 5511999999999 Seja formal, use "senhor"`,
+      "Envie sua chave de API somente em uma conversa privada.",
+    ]);
 
     return reactAndReply(msg, "🤖", menu);
   });
@@ -400,6 +452,56 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
       log.config("IA Prompt", "Atualizado");
       return reactAndReply(msg, "✅", "As instruções da IA foram atualizadas.");
     }
+  });
+
+  // /ia prompt-custom <número> <prompt> - Define prompt personalizado para um número
+  client.on("message", async (msg) => {
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "prompt-custom")) return;
+    const args = msg.body.split(" ").slice(1);
+    if (args[0] === "prompt-custom" && args[1] && args[2]) {
+      const number = args[1].replace(/\D/g, "");
+      const prompt = args.slice(2).join(" ");
+      if (!config.customPrompts) config.customPrompts = {};
+      config.customPrompts[number] = prompt;
+      saveConfig();
+      log.config("Custom Prompt", `Definido para ${number}`);
+      return reactAndReply(msg, "✅", `Prompt personalizado definido para *${number}*:\n\n_${prompt}_`);
+    }
+    return reactAndReply(msg, "ℹ", `Uso: \`${prefix}ia prompt-custom <número> <prompt>\`\n\nExemplo:\n\`${prefix}ia prompt-custom 5511999999999 Você é um atendente formal. Use "senhor".\``);
+  });
+
+  // /ia prompt-custom-list - Lista todos os prompts personalizados
+  client.on("message", async (msg) => {
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "prompt-custom-list")) return;
+    const custom = config.customPrompts || {};
+    if (Object.keys(custom).length === 0) {
+      return reactAndReply(msg, "ℹ", "Nenhum prompt personalizado configurado.");
+    }
+    let list = "*PROMPTS PERSONALIZADOS:*\n\n";
+    for (const [num, prompt] of Object.entries(custom)) {
+      list += `📱 *${num}*\n_${prompt.substring(0, 80)}${prompt.length > 80 ? "..." : ""}_\n\n`;
+    }
+    return reactAndReply(msg, "📋", list);
+  });
+
+  // /ia prompt-custom-del <número> - Remove prompt personalizado
+  client.on("message", async (msg) => {
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "prompt-custom-del")) return;
+    const args = msg.body.split(" ").slice(1);
+    if (args[0] === "prompt-custom-del" && args[1]) {
+      const number = args[1].replace(/\D/g, "");
+      if (config.customPrompts && config.customPrompts[number]) {
+        delete config.customPrompts[number];
+        saveConfig();
+        log.config("Custom Prompt", `Removido para ${number}`);
+        return reactAndReply(msg, "✅", `Prompt personalizado removido para *${number}*.`);
+      }
+      return reactAndReply(msg, "❌", `Nenhum prompt personalizado encontrado para *${number}*.`);
+    }
+    return reactAndReply(msg, "ℹ", `Uso: \`${prefix}ia prompt-custom-del <número>\``);
   });
 
   // /ia temp
