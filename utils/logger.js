@@ -1,19 +1,7 @@
 /**
  * WhatsBot - WhatsApp Bot with AI
  * Copyright (C) 2024 Swiftxzn
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ * GNU Affero General Public License v3.0
  */
 
 const util = require("util");
@@ -52,6 +40,25 @@ const levelColors = {
   GAME: colors.cyan,
   CONFIG: colors.blue,
   LOCK: colors.yellow,
+};
+
+const symbols = {
+  INFO: "ℹ",
+  OK: "✓",
+  WARN: "⚠",
+  ERROR: "✗",
+  DEBUG: "›",
+  START: "▶",
+  STOP: "■",
+  RESTART: "⟳",
+  QR: "█",
+  MSG: "✉",
+  CMD: "⌘",
+  AI: "🤖",
+  STICKER: "🎨",
+  GAME: "🎮",
+  CONFIG: "⚙",
+  LOCK: "🔒",
 };
 
 let whatsappClient = null;
@@ -104,7 +111,8 @@ function formatIdentity(value) {
 
 function formatTerminal(level, parts) {
   const color = levelColors[level] || colors.cyan;
-  const label = paint(color, paint(colors.bold, ` ${level.padEnd(7)} `));
+  const symbol = symbols[level] || "•";
+  const label = paint(color, paint(colors.bold, ` ${symbol} ${level.padEnd(7)} `));
   const message = parts.map(formatValue).join(" ");
   return `${paint(colors.gray, `[${timestamp()}]`)}${label} ${message}`;
 }
@@ -144,7 +152,6 @@ async function processQueue() {
 }
 
 function queueWhatsApp(text) {
-  // Não acumula mensagens antes de o grupo de logs ser encontrado.
   if (!whatsappClient || !logsGroupId) return;
 
   if (logsQueue.length >= MAX_QUEUE_SIZE) logsQueue.shift();
@@ -189,7 +196,10 @@ function initWhatsAppLogger(client) {
 
   setTimeout(async () => {
     try {
-      const chat = await findLogsGroup(client);
+      const chats = await client.getChats();
+      const chat = chats.find(
+        (c) => c.isGroup && c.name?.toLowerCase().includes("log"),
+      );
       if (!chat) return;
 
       logsGroupId = chat.id._serialized;
@@ -244,15 +254,24 @@ const log = {
   restart: (...args) => write("RESTART", ...args),
   qr: (...args) => write("QR", ...args),
 
-  // Registra metadados da mensagem, nunca o conteúdo enviado pelo usuário.
-  msg: (from, kind = "text") =>
-    write("MSG", formatIdentity(from), `tipo=${kind || "desconhecido"}`),
+  // Mensagem recebida com número formatado e conteúdo
+  msg: (from, body = "", kind = "text") => {
+    const identity = formatIdentity(from);
+    const preview = body ? body.substring(0, 80) + (body.length > 80 ? "…" : "") : `[${kind}]`;
+    write("MSG", identity, `→ ${preview}`);
+  },
 
-  cmd: (from, command) =>
-    write("CMD", formatIdentity(from), `/${command}`),
+  // Comando executado
+  cmd: (from, command) => {
+    const identity = formatIdentity(from);
+    write("CMD", identity, `/${command}`);
+  },
 
-  ai: (provider, model, summary = "processamento concluído") =>
-    write("AI", `${provider}/${model}`, summary),
+  // IA processamento
+  ai: (provider, model, text = "") => {
+    const preview = text ? text.substring(0, 60) + (text.length > 60 ? "…" : "") : "resposta gerada";
+    write("AI", `${provider}/${model}`, `→ ${preview}`);
+  },
 
   sticker: (action) => write("STICKER", action),
   game: (name) => write("GAME", name),

@@ -28,6 +28,7 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrcode = require("qrcode-terminal");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const log = require("./utils/logger");
 
 const config = JSON.parse(
@@ -106,22 +107,50 @@ async function reactAndReply(msg, emoji, text) {
 
 /** Limpa locks do puppeteer (evita conflitos no hot reload) */
 function cleanupLocks() {
-  const sessionPath = path.join(__dirname, "session");
-  if (fs.existsSync(sessionPath)) {
-    fs.readdirSync(sessionPath).forEach((item) => {
-      if (
-        ["lock", "SingletonLock", "SingletonCookie", "SingletonSocket"].some(
-          (x) => item.startsWith(x) || item === x,
-        )
-      ) {
-        try {
-          fs.unlinkSync(path.join(sessionPath, item));
-          log.debug(`Lock de sessão removido: ${item}`);
-        } catch (error) {
-          log.debug(`Não foi possível remover o lock ${item}.`, error.message);
+  const sessionPaths = [
+    path.join(__dirname, "session"),
+    path.join(__dirname, "whatsapp-session"),
+    path.join(__dirname, ".wwebjs_auth"),
+  ];
+  for (const sessionPath of sessionPaths) {
+    if (fs.existsSync(sessionPath)) {
+      fs.readdirSync(sessionPath).forEach((item) => {
+        if (
+          ["lock", "SingletonLock", "SingletonCookie", "SingletonSocket"].some(
+            (x) => item.startsWith(x) || item === x,
+          )
+        ) {
+          try {
+            fs.unlinkSync(path.join(sessionPath, item));
+            log.debug(`Lock de sessão removido: ${item}`);
+          } catch (error) {
+            log.debug(`Não foi possível remover o lock ${item}.`, error.message);
+          }
         }
-      }
-    });
+      });
+    }
+  }
+  // Limpa locks do diretório temporário único
+  try {
+    const tmpSessionPath = path.join(os.tmpdir(), "whatsapp-bot-session-" + process.pid);
+    if (fs.existsSync(tmpSessionPath)) {
+      fs.readdirSync(tmpSessionPath).forEach((item) => {
+        if (
+          ["lock", "SingletonLock", "SingletonCookie", "SingletonSocket"].some(
+            (x) => item.startsWith(x) || item === x,
+          )
+        ) {
+          try {
+            fs.unlinkSync(path.join(tmpSessionPath, item));
+            log.debug(`Lock de sessão temp removido: ${item}`);
+          } catch (error) {
+            log.debug(`Não foi possível remover o lock temp ${item}.`, error.message);
+          }
+        }
+      });
+    }
+  } catch (e) {
+    // Ignora erros na limpeza do temp
   }
 }
 
@@ -131,9 +160,30 @@ function cleanupLocks() {
 
 cleanupLocks();
 
+const uniqueSessionPath = path.join(os.tmpdir(), "whatsapp-bot-session-" + process.pid);
+
 const client = new Client({
-  authStrategy: new LocalAuth({ dataPath: "./session" }),
-  puppeteer: { headless: true },
+  authStrategy: new LocalAuth({ dataPath: uniqueSessionPath }),
+  puppeteer: {
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-accelerated-2d-canvas',
+      '--no-first-run',
+      '--no-zygote',
+      '--disable-gpu',
+      '--disable-web-security',
+      '--disable-features=VizDisplayCompositor',
+      '--ignore-certificate-errors',
+      '--ignore-ssl-errors'
+    ]
+  },
+  webVersionCache: {
+    type: 'remote',
+    remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
+  },
 });
 
 client.setMaxListeners(50);
@@ -166,13 +216,53 @@ client.on("ready", async () => {
 
   // Envia mensagem "Bot ON" para o dono
   try {
-    const startupMessage = `*${bot.name} — BOT ONLINE*
+    const state = config.state || {};
+    const ai = config.ai || {};
+    const uptime = process.uptime();
+    const hours = Math.floor(uptime / 3600);
+    const minutes = Math.floor((uptime % 3600) / 60);
+    const seconds = Math.floor(uptime % 60);
+    const mem = process.memoryUsage();
+    const memMB = (mem.heapUsed / 1024 / 1024).toFixed(1);
 
-O bot foi iniciado e está pronto para uso.
+    const features = [
+      { name: "🤖 Inteligência Artificial", status: ai.enabled ? "✅ Ativa" : "❌ Desativada", detail: ai.enabled ? `${ai.provider} · ${ai.model}` : "—" },
+      { name: "💬 Auto-Reply", status: state.autoRepliesEnabled ? "✅ Ativa" : "❌ Desativada", detail: "Respostas automáticas a mensagens" },
+      { name: "👁️ Auto-View (visto)", status: state.autoViewEnabled ? "✅ Ativa" : "❌ Desativada", detail: "Marca mensagens como lidas" },
+      { name: "📞 Auto-Call Reply", status: state.autoCallReplyEnabled ? "✅ Ativa" : "❌ Desativada", detail: "Resposta automática a ligações" },
+      { name: "🎵 Auto-Audio Reply", status: state.autoAudioReplyEnabled ? "✅ Ativa" : "❌ Desativada", detail: "Resposta automática a áudios" },
+      { name: "🔍 OSINT (Maigret)", status: true ? "✅ Disponível" : "❌ Indisponível", detail: "Busca username em 130+ sites" },
+      { name: "🕵️ OSINT (Sherlock)", status: false ? "✅ Disponível" : "❌ Indisponível", detail: "Busca username alternativa" },
+      { name: "📞 Phone OSINT", status: true ? "✅ Disponível" : "❌ Indisponível", detail: "Busca contas por telefone (80+ sites)" },
+      { name: "📧 Email OSINT", status: true ? "✅ Disponível" : "❌ Indisponível", detail: "Busca contas por email (150+ sites)" },
+    ];
 
-Horário: ${new Date().toLocaleString("pt-BR")}
-Prefixo: ${prefix}
-Inteligência artificial: ${config.ai?.enabled ? `${config.ai.provider} (${config.ai.model})` : "Desativada"}`;
+    const aiInfo = ai.enabled
+      ? `${ai.provider.toUpperCase()} · ${ai.model}${ai.provider === "ollama" ? ` (${ai.ollamaHost || "localhost:11434"})` : ""}`
+      : "Desativada";
+
+    const featureList = features
+      .map(f => `│ ${f.status}  ${f.name}\n│    └─ ${f.detail}`)
+      .join("\n");
+
+    const startupMessage = `
+╔══════════════════════════════════════════╗
+║         ${bot.name} — BOT ONLINE        ║
+╠══════════════════════════════════════════╣
+║  🕐 Horário: ${new Date().toLocaleString("pt-BR").padEnd(30)}║
+║  ⚡ Uptime: ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s${" ".repeat(24)}║
+║  💾 Memória: ${memMB} MB${" ".repeat(26)}║
+║  🏷️ Prefixo: ${prefix}${" ".repeat(27)}║
+║  🤖 IA: ${aiInfo.padEnd(30)}║
+╠══════════════════════════════════════════╣
+║  📋 RECURSOS E FUNÇÕES                    ║
+╠══════════════════════════════════════════╣
+${featureList}
+╠══════════════════════════════════════════╣
+║  💡 Use /menu para ver todos os comandos  ║
+╚══════════════════════════════════════════╝
+`.trim();
+
     await client.sendMessage(owner.number, startupMessage);
     log.success("Notificação de inicialização enviada ao proprietário.");
   } catch (error) {
@@ -207,7 +297,9 @@ client.on("qr", (qr) => {
 
 client.on("message_create", (message) => {
   if (message.fromMe) return;
-  log.msg(message.from, message.type || (message.hasMedia ? "mídia" : "texto"));
+  const text = message.body || message.caption || "";
+  const preview = text ? text.substring(0, 80) + (text.length > 80 ? "…" : "") : `[${message.type || (message.hasMedia ? "mídia" : "texto")}]`;
+  log.msg(message.from, preview);
 });
 
 // ============================================

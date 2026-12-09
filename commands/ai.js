@@ -28,7 +28,7 @@ let OpenAI, Anthropic, GoogleGenAI, Ollama;
 try { OpenAI = require("openai"); } catch (e) {}
 try { Anthropic = require("@anthropic-ai/sdk"); } catch (e) {}
 try { GoogleGenAI = require("@google/generative-ai"); } catch (e) {}
-try { Ollama = require("ollama"); } catch (e) {}
+try { ({ Ollama } = require("ollama")); } catch (e) {}
 
 module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, saveConfig }) => {
   // ============================================
@@ -184,10 +184,16 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
   // ============================================
   client.on("message", async (msg) => {
     const aiConfig = config.ai || {};
-    if (!aiConfig.enabled) return;
+    if (!aiConfig.enabled) {
+      log.debug("IA desativada, ignorando mensagem");
+      return;
+    }
 
     // Para Ollama não precisa de API key
-    if (aiConfig.provider !== "ollama" && !aiConfig.apiKey) return;
+    if (aiConfig.provider !== "ollama" && !aiConfig.apiKey) {
+      log.warn(`IA (${aiConfig.provider}) sem API key configurada`);
+      return;
+    }
 
     // Ignora mensagens do próprio bot
     if (msg.fromMe) return;
@@ -199,13 +205,20 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
     }
 
     // Só privados (opcional)
-    if (aiConfig.onlyPrivate && !msg.from.endsWith("@c.us")) return;
+    if (aiConfig.onlyPrivate && !msg.from.endsWith("@c.us")) {
+      log.debug("Mensagem de grupo ignorada (onlyPrivate=true)");
+      return;
+    }
 
     // Não processa se for mídia sem texto
     if (!msg.body && !msg.caption) return;
 
     const text = (msg.body || msg.caption || "").trim();
     if (!text) return;
+
+    // Log da mensagem recebida com número formatado
+    log.msg(msg.from, text);
+    log.debug(`Processando IA: provider=${aiConfig.provider}, model=${aiConfig.model}, onlyPrivate=${aiConfig.onlyPrivate}`);
 
     try {
       // Mostra "digitando..."
@@ -216,7 +229,9 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
 
       if (response) {
         await msg.reply(response);
-        log.ai(aiConfig.provider, aiConfig.model, "Resposta enviada.");
+        log.ai(aiConfig.provider, aiConfig.model, response);
+      } else {
+        log.warn("IA não retornou resposta");
       }
 
       await chat.clearState();
@@ -229,9 +244,11 @@ module.exports = (client, { prefix, config, isCommand, isOwner, reactAndReply, s
   // COMANDOS DE CONFIGURAÇÃO DA IA (apenas dono)
   // ============================================
 
-  // /ia - menu de configuração
+  // /ia - menu de configuração (apenas /ia sem argumentos)
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    const text = (msg.body || msg.caption || "").trim();
+    if (text !== `${prefix}ia`) return;
 
     const aiConfig = config.ai || {};
     const status = aiConfig.enabled ? "Ativada" : "Desativada";
@@ -293,9 +310,16 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
     return reactAndReply(msg, "🤖", menu);
   });
 
+  // Helper para verificar subcomando exato
+  const isSubCommand = (msg, subCmd) => {
+    const text = (msg.body || msg.caption || "").trim();
+    return text === `${prefix}ia ${subCmd}` || text.startsWith(`${prefix}ia ${subCmd} `);
+  };
+
   // /ia on/off
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "on") && !isSubCommand(msg, "off")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "on" || args[0] === "off") {
       config.ai.enabled = args[0] === "on";
@@ -308,7 +332,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia provider
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "provider")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "provider" && args[1]) {
       const valid = ["openai", "anthropic", "gemini", "ollama"];
@@ -325,7 +350,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia model
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "model")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "model" && args[1]) {
       config.ai.model = args.slice(1).join(" ");
@@ -337,7 +363,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia key
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "key")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "key" && args[1]) {
       config.ai.apiKey = args.slice(1).join(" ");
@@ -350,7 +377,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia ollama-host
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "ollama-host")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "ollama-host" && args[1]) {
       config.ai.ollamaHost = args[1];
@@ -363,7 +391,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia prompt
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "prompt")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "prompt" && args[1]) {
       config.ai.systemPrompt = args.slice(1).join(" ");
@@ -375,7 +404,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia temp
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "temp")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "temp" && args[1]) {
       const temp = parseFloat(args[1]);
@@ -391,7 +421,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia tokens
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "tokens")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "tokens" && args[1]) {
       const tokens = parseInt(args[1]);
@@ -407,7 +438,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia ignore
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "ignore")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "ignore" && args[1]) {
       config.ai.ignoreCommands = args[1] === "on";
@@ -419,7 +451,8 @@ _Use ${prefix}ia key apenas em uma conversa privada com o bot._`;
 
   // /ia private
   client.on("message", async (msg) => {
-    if (!isCommand(msg, "ia") || !isOwner(msg)) return;
+    if (!isOwner(msg)) return;
+    if (!isSubCommand(msg, "private")) return;
     const args = msg.body.split(" ").slice(1);
     if (args[0] === "private" && args[1]) {
       config.ai.onlyPrivate = args[1] === "on";
